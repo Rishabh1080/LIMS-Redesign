@@ -8,6 +8,10 @@ import PrimaryButton from '../components/PrimaryButton/PrimaryButton';
 import SecondaryButton from '../components/SecondaryButton';
 import StatusPill from '../components/StatusPill';
 import TestRequestApprovalActionModal from '../components/TestRequestApprovalActionModal';
+import ActivityTrailModal from '../components/ActivityTrail/ActivityTrailModal';
+import { buildApprovalRequest } from '../components/ActivityTrail/approvalRequest';
+import '../components/ActivityTrail/activity-trail.scss';
+import RevokeRequestModal from '../components/RevokeRequestModal/RevokeRequestModal';
 import { getStatusPresentation } from '../status/statusRegistry';
 import './tr-details-page.scss';
 
@@ -16,6 +20,7 @@ const toastMessageByKey = {
   'method-added': 'new method added successfully.',
   'method-deleted': 'method deleted.',
   'tr-submitted': 'Test request sent for review successfully.',
+  'tr-revoked': 'Review request revoked.',
   'approval-action-success': 'Approval action completed successfully.',
 };
 
@@ -52,6 +57,18 @@ const trActivityItemsByStage = {
       date: '15/06/26',
       person: 'Technical Manager',
       tone: 'neutral',
+      request: buildApprovalRequest({
+        entityType: 'testRequest',
+        fromState: 'Result Under Testing',
+        toState: 'Result Under Approval',
+        requestedBy: 'Lab Analyst',
+        comment: 'Review submitted test request',
+        approvalType: 'all',
+        recipients: [
+          { name: 'Technical Manager', status: 'Pending' },
+          { name: 'Quality Team', status: 'Approved', daysTaken: 0, decisionOn: '15/06/26, 12:40 PM', comment: 'Results verified' },
+        ],
+      }),
     },
     {
       label: 'Test Request Submitted',
@@ -300,8 +317,39 @@ function DeleteMethodModal({ open, method, onCancel, onSubmit }) {
   );
 }
 
-function TrActionRequiredPanel({ workflowStage, methodCount, resolved, onTakeAction }) {
+function TrActionRequiredPanel({ workflowStage, methodCount, resolved, onTakeAction, onRevokeRequest }) {
   const actionDetails = getTrActionDetails(workflowStage, methodCount);
+  // The sender sees their own pending request, with revoke as the action.
+  if (workflowStage === 'submitted') {
+    return (
+      <section className="smplfy-card card smplfy-tr-details-action overflow-hidden">
+        <div className="card-header d-flex align-items-center gap-3">
+          <AppIcon name="alert-circle" size={24} stroke={2} />
+          <span>Action Pending</span>
+          <strong>{actionDetails.due}</strong>
+        </div>
+        <div className="card-body">
+          <dl className="mb-0">
+            <div>
+              <dt>Requested by</dt>
+              <dd>You</dd>
+            </div>
+            <div>
+              <dt>Requested on</dt>
+              <dd>{actionDetails.requestedOn}</dd>
+            </div>
+            <div>
+              <dt>Comments</dt>
+              <dd>{actionDetails.comments}</dd>
+            </div>
+          </dl>
+          <SecondaryButton className="w-100" tone="danger" leftIcon="undo" size="default" onClick={onRevokeRequest}>
+            Revoke request
+          </SecondaryButton>
+        </div>
+      </section>
+    );
+  }
 
   if (resolved) {
     return (
@@ -347,20 +395,21 @@ function TrActionRequiredPanel({ workflowStage, methodCount, resolved, onTakeAct
   );
 }
 
-function TrActivityRail({ workflowStage }) {
-  const activityItems = trActivityItemsByStage[workflowStage] ?? trActivityItemsByStage.default;
-
+function TrActivityRail({ workflowStage, recentItems = [], requestId }) {
+  const [open, setOpen] = useState(null);
+  const activityItems = [...recentItems, ...(trActivityItemsByStage[workflowStage] ?? trActivityItemsByStage.default)];
   return (
     <section className="smplfy-tr-details-activity">
       <div className="d-flex align-items-center justify-content-between">
         <h2>Activity</h2>
-        <button className="smplfy-btn btn btn-link p-0 border-0 text-decoration-underline" type="button">
+        <button className="smplfy-btn btn btn-link p-0 border-0 text-decoration-underline" type="button" onClick={() => setOpen(0)}>
           See all
         </button>
       </div>
       <ol className="smplfy-tr-details-timeline list-unstyled mb-0">
-        {activityItems.map((item) => (
-          <li className={`is-${item.tone}`} key={`${item.label}-${item.time}`}>
+        {activityItems.map((item, index) => (
+          <li className={`is-${item.tone}`} key={item.key ?? `${item.label}-${item.time}`}>
+            <button type="button" className="smplfy-trail-hit" aria-label={`View details: ${item.label}`} onClick={() => setOpen(index)} />
             <span />
             <div>
               <div>{item.label}</div>
@@ -373,10 +422,12 @@ function TrActivityRail({ workflowStage }) {
           </li>
         ))}
       </ol>
+      {open !== null ? (
+        <ActivityTrailModal items={activityItems} initialIndex={open} entityLabel={requestId} onClose={() => setOpen(null)} />
+      ) : null}
     </section>
   );
 }
-
 function MethodSelector({ methods, selectedMethodId, onSelectMethod, onDeleteMethod }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -574,6 +625,8 @@ export default function TrDetailsPage({
   onOpenDatasheet,
   onInitialToastConsumed,
   onSubmitForReview,
+  onRevokeReview,
+  recentActivity = [],
   onNavigate,
   sidebarCollapsed,
   onSidebarCollapsedChange,
@@ -587,6 +640,7 @@ export default function TrDetailsPage({
   const [addMethodModalOpen, setAddMethodModalOpen] = useState(false);
   const [deleteMethodModalOpen, setDeleteMethodModalOpen] = useState(false);
   const [approvalModalOpen, setApprovalModalOpen] = useState(false);
+  const [revokeModalOpen, setRevokeModalOpen] = useState(false);
   const [approvalActionResolved, setApprovalActionResolved] = useState(false);
   const [methodDraft, setMethodDraft] = useState('');
   const [methods, setMethods] = useState(initialMethods);
@@ -632,6 +686,10 @@ export default function TrDetailsPage({
     onSubmitForReview?.(remnantAvailable);
   };
 
+  const handleRevokeConfirm = (reason) => {
+    setRevokeModalOpen(false);
+    onRevokeReview?.(reason);
+  };
   const showToast = (toastKey) => {
     window.clearTimeout(toastTimerRef.current);
     setToastMessage(toastMessageByKey[toastKey] ?? toastKey);
@@ -734,8 +792,9 @@ export default function TrDetailsPage({
               methodCount={methods.length}
               resolved={approvalActionResolved}
               onTakeAction={() => setApprovalModalOpen(true)}
+              onRevokeRequest={() => setRevokeModalOpen(true)}
             />
-            <TrActivityRail workflowStage={workflowStage} />
+            <TrActivityRail workflowStage={workflowStage} recentItems={recentActivity} requestId={requestId} />
           </aside>
         </div>
       </main>
@@ -765,6 +824,16 @@ export default function TrDetailsPage({
         onSubmit={handleRemnantSubmit}
       />
 
+      <RevokeRequestModal
+        open={revokeModalOpen}
+        requestLabel="review request"
+        summary={[
+          { label: 'Requested on', value: '15 June 2026, 12:36' },
+          { label: 'Status', value: 'Review pending' },
+        ]}
+        onCancel={() => setRevokeModalOpen(false)}
+        onConfirm={handleRevokeConfirm}
+      />
       <TestRequestApprovalActionModal
         action={approvalModalOpen ? 'review' : null}
         requestId={requestId}

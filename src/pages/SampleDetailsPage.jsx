@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import AppIcon from '../components/AppIcon';
 import AppChrome from '../components/AppChrome/AppChrome';
+import ActivityTrailModal from '../components/ActivityTrail/ActivityTrailModal';
+import { buildApprovalRequest, buildRevocation, markRequestRevoked } from '../components/ActivityTrail/approvalRequest';
+import '../components/ActivityTrail/activity-trail.scss';
 import Checkbox from '../components/Checkbox/Checkbox';
 import Modal from '../components/Modal/Modal';
 import { FormElement, ToastNotification } from '../components/FormControls';
 import MoreActionButton from '../components/MoreActionButton';
 import PrimaryButton from '../components/PrimaryButton/PrimaryButton';
+import RevokeRequestModal from '../components/RevokeRequestModal/RevokeRequestModal';
 import SecondaryButton from '../components/SecondaryButton';
 import StatusPill from '../components/StatusPill';
 import { getAnalyticsElapsedTime, trackEvent } from '../analytics/posthog';
 import { getStatusPresentation } from '../status/statusRegistry';
 import { isSampleDelayed } from '../utils/sampleDelay';
+import { activityStamp } from '../utils/activityTime';
 import { getInwardById, getInwardBySampleId, getProductBySampleId } from '../data/inwardsDb';
 import {
   DetailGrid,
@@ -27,6 +32,7 @@ const FALLBACK_INWARD_ID = 'INW/2026/0147';
 const toastMessageByKey = {
   'sample-created': 'Sample Created.',
   'review-request-success': 'Review Request sent successfully.',
+  'review-request-revoked': 'Review request revoked.',
   'approval-action-success': 'Approval action completed successfully.',
 };
 
@@ -44,6 +50,18 @@ const activityItems = [
     time: '12:36 PM',
     date: '15/06/26',
     tone: 'neutral',
+    request: buildApprovalRequest({
+      fromState: 'Under Analysis',
+      toState: 'Completed',
+      requestedBy: 'Dharini Kakkad',
+      comment: 'Analysis done, please approve the final report',
+      approvalType: 'all',
+      recipients: [
+        { name: 'Cybit Admin', status: 'Pending' },
+        { name: 'Technical Manager', status: 'Pending' },
+        { name: 'Dr. Yogesh Potdar', status: 'Approved', daysTaken: 0, decisionOn: '15/06/26, 12:36 PM', comment: 'Auto Approved' },
+      ],
+    }),
   },
   {
     label: 'Sample Analysis Completed',
@@ -65,6 +83,16 @@ const activityItems = [
     date: '15/06/26',
     person: 'who reviewed',
     tone: 'warning',
+    request: buildApprovalRequest({
+      fromState: 'Pending',
+      toState: 'Under Analysis',
+      requestedBy: 'Renuka',
+      approvalType: 'any',
+      recipients: [
+        { name: 'Dharini Kakkad', status: 'Approved', daysTaken: 1, decisionOn: '15/06/26, 12:22 PM', comment: 'Looks good' },
+        { name: 'Technical Manager', status: 'Pending' },
+      ],
+    }),
   },
   {
     label: 'Sample Created',
@@ -326,7 +354,38 @@ function AmendmentSampleNotice({ originalSampleId, onOpenOriginalSample }) {
   );
 }
 
-function ActionRequiredPanel({ resolved, onTakeAction }) {
+function ActionRequiredPanel({ resolved, requestedByYou, onTakeAction, onRevokeRequest }) {
+  // The sender sees their own pending request, with revoke as the action.
+  if (requestedByYou) {
+    return (
+      <section className="smplfy-card card smplfy-sample-details-action overflow-hidden">
+        <div className="card-header d-flex align-items-center gap-3">
+          <AppIcon name="alert-circle" size={24} stroke={2} />
+          <span>Action Pending</span>
+          <strong>(4 days)</strong>
+        </div>
+        <div className="card-body">
+          <dl className="mb-0">
+            <div>
+              <dt>Requested by</dt>
+              <dd>You</dd>
+            </div>
+            <div>
+              <dt>Requested on</dt>
+              <dd>13 June 2026, 13:54</dd>
+            </div>
+            <div>
+              <dt>Comments</dt>
+              <dd>Approve this sample ASAP</dd>
+            </div>
+          </dl>
+          <SecondaryButton className="w-100" tone="danger" leftIcon="undo" size="default" onClick={onRevokeRequest}>
+            Revoke request
+          </SecondaryButton>
+        </div>
+      </section>
+    );
+  }
   if (resolved) {
     return (
       <section className="smplfy-card card smplfy-sample-details-action is-resolved overflow-hidden">
@@ -371,16 +430,20 @@ function ActionRequiredPanel({ resolved, onTakeAction }) {
   );
 }
 
-function ActivityRail() {
+function ActivityRail({ recentItems = [], sampleId, sampleStatus }) {
+  // `open` holds the index of the event to show, or null while closed.
+  const [open, setOpen] = useState(null);
+  const items = [...recentItems, ...activityItems];
   return (
     <section className="smplfy-sample-details-activity">
       <div className="d-flex align-items-center justify-content-between">
         <h2>Activity</h2>
-        <button className="smplfy-btn btn btn-link p-0 border-0 text-decoration-underline" type="button">See all</button>
+        <button className="smplfy-btn btn btn-link p-0 border-0 text-decoration-underline" type="button" onClick={() => setOpen(0)}>See all</button>
       </div>
       <ol className="smplfy-sample-details-timeline list-unstyled mb-0">
-        {activityItems.map((item) => (
-          <li className={`is-${item.tone}`} key={item.label}>
+        {items.map((item, index) => (
+          <li className={`is-${item.tone}`} key={item.key ?? item.label}>
+            <button type="button" className="smplfy-trail-hit" aria-label={`View details: ${item.label}`} onClick={() => setOpen(index)} />
             <span />
             <div>
               <div>{item.label}</div>
@@ -393,10 +456,12 @@ function ActivityRail() {
           </li>
         ))}
       </ol>
+      {open !== null ? (
+        <ActivityTrailModal items={items} initialIndex={open} entityLabel={sampleId} onClose={() => setOpen(null)} />
+      ) : null}
     </section>
   );
 }
-
 function ReviewRequestModal({ open, sendTo, comments, onSendToChange, onCommentsChange, onCancel, onSubmit }) {
   return (
     <Modal
@@ -619,6 +684,9 @@ export default function SampleDetailsPage({
   const [toastMessage, setToastMessage] = useState(toastMessageByKey['sample-created']);
   const [reviewRequested, setReviewRequested] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [revokeModalOpen, setRevokeModalOpen] = useState(false);
+  // Events from this visit, newest first, shown above the saved trail.
+  const [recentActivity, setRecentActivity] = useState([]);
   const [approvalActionModalOpen, setApprovalActionModalOpen] = useState(false);
   const [approvalActionResolved, setApprovalActionResolved] = useState(false);
   // Samples created through the inward flow resolve their own inward. The rest
@@ -690,12 +758,39 @@ export default function SampleDetailsPage({
     });
   };
 
+  // `extra` is { request } for an approval request or { revoke } for a withdrawal.
+  const logActivity = (label, tone, comment, extra = {}) => {
+    setRecentActivity((current) => [
+      { key: `${label}-${current.length}`, label, tone, comment, ...extra, person: 'Rishabh Gangwar', ...activityStamp() },
+      ...current,
+    ]);
+  };
+  const nextStateBySampleStatus = { Pending: 'Under Analysis', 'Under Analysis': 'Completed' };
   const handleSubmitReviewRequest = () => {
     setReviewRequested(true);
+    logActivity('Review Requested', 'warning', undefined, { request: buildApprovalRequest({
+      fromState: sampleStatus,
+      toState: nextStateBySampleStatus[sampleStatus] ?? sampleStatus,
+      requestedBy: 'Rishabh Gangwar',
+      comment: comments.trim() || undefined,
+      approvalType: 'any',
+      recipients: [{ name: sendTo || 'Technical Manager' }],
+    }) });
     setReviewModalOpen(false);
     showToast('review-request-success');
   };
 
+  const handleRevokeRequest = (reason) => {
+    setReviewRequested(false);
+    setRevokeModalOpen(false);
+    const lastRequest = recentActivity.find((entry) => entry.label === 'Review Requested')?.request
+      ?? activityItems.find((entry) => entry.request)?.request;
+    setRecentActivity((current) => current.map((entry) => (
+      entry.request && entry.request === lastRequest ? { ...entry, request: markRequestRevoked(entry.request) } : entry
+    )));
+    logActivity('Review Request Revoked', 'neutral', reason || undefined, { revoke: buildRevocation(lastRequest, reason) });
+    showToast('review-request-revoked');
+  };
   const handleSubmitApprovalAction = () => {
     setApprovalActionResolved(true);
     setApprovalActionModalOpen(false);
@@ -761,9 +856,11 @@ export default function SampleDetailsPage({
           <aside className="smplfy-sample-details-rail">
             <ActionRequiredPanel
               resolved={approvalActionResolved}
+              requestedByYou={reviewRequested}
               onTakeAction={() => setApprovalActionModalOpen(true)}
+              onRevokeRequest={() => setRevokeModalOpen(true)}
             />
-            <ActivityRail />
+            <ActivityRail recentItems={recentActivity} sampleId={sampleId} sampleStatus={sampleStatus} />
           </aside>
         </div>
       </main>
@@ -778,6 +875,16 @@ export default function SampleDetailsPage({
         onSubmit={handleSubmitReviewRequest}
       />
 
+      <RevokeRequestModal
+        open={revokeModalOpen}
+        requestLabel="review request"
+        summary={[
+          { label: 'Requested on', value: '13 June 2026, 13:54' },
+          { label: 'Status', value: 'Review pending' },
+        ]}
+        onCancel={() => setRevokeModalOpen(false)}
+        onConfirm={handleRevokeRequest}
+      />
       <SampleApprovalActionModal
         open={approvalActionModalOpen}
         sampleId={sampleId}

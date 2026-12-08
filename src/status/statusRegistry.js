@@ -10,6 +10,21 @@ const STATUS_SCHEMAS = {
       color: 'yellow',
       styleType: 'neutral',
     },
+    under_review: {
+      label: 'Under Review',
+      color: 'orange',
+      styleType: 'neutral',
+    },
+    reviewed: {
+      label: 'Reviewed',
+      color: 'blue',
+      styleType: 'strong',
+    },
+    approved: {
+      label: 'Approved',
+      color: 'green',
+      styleType: 'neutral',
+    },
     completed: {
       label: 'Completed',
       color: 'green',

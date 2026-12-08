@@ -17,6 +17,8 @@ import DecisionRulesListingPage from './pages/DecisionRulesListingPage';
 import DecisionRulesListingV2Page from './pages/DecisionRulesListingV2Page';
 import DecisionRulesV3Page from './pages/DecisionRulesV3Page';
 import DecisionRulesV3ProductPage from './pages/DecisionRulesV3ProductPage';
+import { activityStamp } from './utils/activityTime';
+import { buildApprovalRequest, buildRevocation, markRequestRevoked } from './components/ActivityTrail/approvalRequest';
 import { SHOW_VERSION_SWITCHER } from './pages/decisionRulesV3Shared';
 import DecisionRuleEditPage from './pages/DecisionRuleEditPage';
 import NewInwardPage from './pages/NewInwardPage';
@@ -352,6 +354,7 @@ export default function App() {
     workflowStage: 'default',
     initialToast: null,
     remnantAvailable: null,
+    recentActivity: [],
   });
   const [datasheetState, setDatasheetState] = useState({
     sampleId: 'IICT/2025-2026/1101',
@@ -778,6 +781,7 @@ export default function App() {
       workflowStage: current.requestId === requestId ? current.workflowStage : 'default',
       initialToast: null,
       remnantAvailable: current.requestId === requestId ? current.remnantAvailable : null,
+      recentActivity: current.requestId === requestId ? current.recentActivity : [],
     }));
     setActivePage('tr-details');
   };
@@ -886,15 +890,57 @@ export default function App() {
     setActivePage('tr-details');
   };
 
+  const withTrActivity = (current, label, tone, comment, extra = {}) => [
+    {
+      key: `${label}-${current.recentActivity.length}`,
+      label,
+      tone,
+      comment,
+      ...extra,
+      person: 'Rishabh Gangwar',
+      ...activityStamp(),
+    },
+    ...current.recentActivity,
+  ];
   const handleTrReviewSubmit = (remnantAvailable) => {
     setTrDetailsState((current) => ({
       ...current,
       workflowStage: 'submitted',
       initialToast: 'tr-submitted',
       remnantAvailable,
+      recentActivity: withTrActivity(current, 'Review Requested', 'warning', undefined, { request: buildApprovalRequest({
+        entityType: 'testRequest',
+        fromState: 'Result Under Testing',
+        toState: 'Result Under Approval',
+        requestedBy: 'Rishabh Gangwar',
+        approvalType: 'any',
+        recipients: ['Technical Manager'],
+      }) }),
     }));
   };
-
+  // The requester withdraws a test request that is waiting on review: it goes
+  // back to the stage where results can still be edited and sent again.
+  const handleTrReviewRevoke = (reason) => {
+    setTrDetailsState((current) => ({
+      ...current,
+      workflowStage: 'in-progress',
+      initialToast: 'tr-revoked',
+      recentActivity: withTrActivity(
+        {
+          ...current,
+          recentActivity: current.recentActivity.map((entry, position, all) => (
+            position === all.findIndex((candidate) => candidate.label === 'Review Requested')
+              ? { ...entry, request: markRequestRevoked(entry.request) }
+              : entry
+          )),
+        },
+        'Review Request Revoked',
+        'neutral',
+        reason || undefined,
+        { revoke: buildRevocation(current.recentActivity.find((entry) => entry.label === 'Review Requested')?.request, reason) },
+      ),
+    }));
+  };
   const handleNavigate = (nextPage, options = {}) => {
     if (activePage === 'dashboard' && ['samples-workspace', 'all-samples'].includes(nextPage)) {
       trackEvent('sample_creation_flow_dashboard_navigation_clicked', getSampleCreationFlowProps({
@@ -1252,6 +1298,8 @@ export default function App() {
             }))
           }
           onSubmitForReview={handleTrReviewSubmit}
+          onRevokeReview={handleTrReviewRevoke}
+          recentActivity={trDetailsState.recentActivity}
           onNavigate={handleNavigate}
           sidebarCollapsed={sidebarCollapsed}
           onSidebarCollapsedChange={setSidebarCollapsed}

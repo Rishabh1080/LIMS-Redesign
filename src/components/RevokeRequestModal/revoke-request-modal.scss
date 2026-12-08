@@ -1,0 +1,49 @@
+.smplfy-revoke {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.smplfy-revoke-lead {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+/* What is being revoked: a quiet card so it reads as reference, not as action. */
+.smplfy-revoke-summary {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--smplfy-primitive-neutral-300);
+  border-radius: 8px;
+  background: var(--smplfy-primitive-neutral-200);
+  font-size: 14px;
+}
+.smplfy-revoke-summary > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+}
+.smplfy-revoke-summary dt {
+  color: var(--smplfy-semantic-color-text-muted);
+  font-weight: 400;
+}
+.smplfy-revoke-summary dd {
+  margin: 0;
+  font-weight: 500;
+}
+.smplfy-revoke-heading {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.smplfy-revoke-heading span {
+  color: var(--smplfy-semantic-color-text-muted);
+  font-weight: 400;
+}
+.smplfy-revoke textarea {
+  resize: none;
+  font-size: 14px;
+}

@@ -4,11 +4,16 @@ import AppIcon from '../components/AppIcon';
 import DataTable from '../components/DataTable';
 import Modal from '../components/Modal/Modal';
 import PrimaryButton from '../components/PrimaryButton/PrimaryButton';
+import ActivityTrailModal from '../components/ActivityTrail/ActivityTrailModal';
+import { buildApprovalRequest, buildRevocation } from '../components/ActivityTrail/approvalRequest';
+import '../components/ActivityTrail/activity-trail.scss';
+import RevokeRequestModal from '../components/RevokeRequestModal/RevokeRequestModal';
 import SecondaryButton from '../components/SecondaryButton';
 import StatusPill from '../components/StatusPill';
 import { ToastNotification } from '../components/FormControls';
 import { isBreakdownServiceType } from '../data/instrumentServices';
 import { getStatusPresentation } from '../status/statusRegistry';
+import { activityStamp } from '../utils/activityTime';
 import './sample-details-page.scss';
 
 const defaultService = {
@@ -43,6 +48,7 @@ const serviceStageConfig = {
     activity: ['Approval Requested', 'Service Initialised', 'Service Created'],
     actionRequired: 'Approval Pending',
     cta: null,
+    revokeTo: 'pending-default',
   },
   'approved-under-analysis': {
     status: 'Under analysis',
@@ -57,6 +63,7 @@ const serviceStageConfig = {
     activity: ['Approval requested', 'Service Approved', 'Approval Requested', 'Service Initialised', 'Service Created'],
     actionRequired: 'Approval Pending',
     cta: null,
+    revokeTo: 'approved-under-analysis',
   },
   'analysis-done': {
     status: 'Approved',
@@ -145,7 +152,7 @@ function getBreakdownActivityLabel(label) {
   return label;
 }
 
-function getActivityItems(stage, service) {
+function getActivityItems(activityLog, service) {
   const activityDate = service.breakdownDate || service.serviceDate || '06/05/2026';
   const isBreakdown = isBreakdownService(service);
   const timeByLabel = {
@@ -157,6 +164,7 @@ function getActivityItems(stage, service) {
     'Approval requested': '10:34',
     'Service Approved': '10:28',
     'Service Concluded': '10:42',
+    'Approval Request Revoked': '10:30',
   };
   const personByLabel = {
     'Service Created': 'Rishabh Gangwar',
@@ -167,6 +175,7 @@ function getActivityItems(stage, service) {
     'Approval requested': 'Rishabh Gangwar',
     'Service Approved': 'Technical Manager',
     'Service Concluded': 'Quality Team',
+    'Approval Request Revoked': 'Rishabh Gangwar',
   };
   const toneByLabel = {
     'Service Created': 'success',
@@ -177,21 +186,77 @@ function getActivityItems(stage, service) {
     'Approval requested': 'warning',
     'Service Approved': 'success',
     'Service Concluded': 'success',
+    'Approval Request Revoked': 'neutral',
   };
 
-  return (serviceStageConfig[stage]?.activity ?? serviceStageConfig['service-created'].activity).map((activityLabel) => {
-    const label = isBreakdown ? getBreakdownActivityLabel(activityLabel) : activityLabel;
-
+  const entries = activityLog.map((entry) => (typeof entry === 'string' ? { label: entry } : entry));
+  // The two approval requests a service goes through, and the event that
+  // answers each one. Entries are newest first, so an answer sits above its request.
+  const requestKinds = {
+    'Approval Requested': { fromState: 'Pending', toState: 'Under analysis', answer: 'Service Approved', approver: 'Technical Manager' },
+    'Approval requested': { fromState: 'Under analysis', toState: 'Approved', answer: 'Service Concluded', approver: 'Quality Team' },
+  };
+  const getRequest = (entry, index, forceStatus) => {
+    const kind = requestKinds[entry.label];
+    if (!kind) return undefined;
+    const requestStamp = { time: entry.time ?? timeByLabel[entry.label] ?? '10:13', date: entry.date ?? activityDate };
+    let status = forceStatus ?? 'Pending';
+    let decision;
+    for (let newer = index - 1; !forceStatus && newer >= 0; newer -= 1) {
+      const candidate = entries[newer];
+      if (candidate.label === 'Approval Request Revoked') {
+        break;
+      }
+      if (candidate.label === kind.answer) {
+        status = 'Approved';
+        decision = candidate;
+        break;
+      }
+      if (requestKinds[candidate.label]) break;
+    }
+    return buildApprovalRequest({
+      id: `service-request-${index}`,
+      entityType: 'service',
+      fromState: kind.fromState,
+      toState: kind.toState,
+      requestedBy: personByLabel[entry.label],
+      requestedOn: `${requestStamp.date}, ${requestStamp.time}`,
+      approvalType: 'any',
+      recipients: [{
+        name: kind.approver,
+        status,
+        ...(decision
+          ? {
+              daysTaken: 0,
+              decisionOn: `${decision.date ?? activityDate}, ${decision.time ?? timeByLabel[decision.label] ?? '10:13'}`,
+            }
+          : {}),
+      }],
+    });
+  };
+  // A revoke names the request it withdrew: the nearest older one.
+  const getRevoke = (entry, index) => {
+    if (entry.label !== 'Approval Request Revoked') return undefined;
+    const older = entries.findIndex((candidate, position) => position > index && requestKinds[candidate.label]);
+    return older === -1 ? undefined : buildRevocation(getRequest(entries[older], older, 'Pending'), entry.comment);
+  };
+  return entries.map((entry, index) => {
+    // Entries added during this visit carry their own timestamp and comment.
+    const { label: rawLabel, time, date, comment } = entry;
+    const label = isBreakdown ? getBreakdownActivityLabel(rawLabel) : rawLabel;
     return {
+      key: `${label}-${index}`,
       label,
-      time: timeByLabel[label] ?? '10:13',
-      date: activityDate,
+      comment,
+      time: time ?? timeByLabel[label] ?? '10:13',
+      date: date ?? activityDate,
       person: personByLabel[label],
       tone: toneByLabel[label] ?? 'info',
+      request: getRequest(entry, index),
+      revoke: getRevoke(entry, index),
     };
   });
 }
-
 function createTemplateRow(id) {
   return {
     id: `template-row-${id}`,
@@ -246,6 +311,7 @@ function ServiceDetailsHeader({
 
         {cta ? (
           <div className="d-flex align-items-center gap-3 flex-wrap">
+
             {cta === 'initialize' ? (
               <PrimaryButton onClick={onInitialize}>{initializeLabel}</PrimaryButton>
             ) : null}
@@ -422,6 +488,9 @@ function ServiceTemplateCard({
   );
 }
 
+function capitaliseText(text) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 function getApprovalTransitionCopy(serviceStage) {
   if (serviceStage === 'final-approval-requested') {
     return {
@@ -436,7 +505,7 @@ function getApprovalTransitionCopy(serviceStage) {
   };
 }
 
-function ApprovalRequestPanel({ serviceStage }) {
+function ApprovalRequestPanel({ serviceStage, onRevokeRequest }) {
   const transitionCopy = getApprovalTransitionCopy(serviceStage);
 
   return (
@@ -444,37 +513,39 @@ function ApprovalRequestPanel({ serviceStage }) {
       <div className="card-header d-flex align-items-center gap-3">
         <div className="d-flex align-items-center gap-2">
           <AppIcon name="alert-circle" size={24} stroke={2} />
-          <span>Approval</span>
+          <span>Action</span>
         </div>
         <strong>Pending</strong>
       </div>
       <div className="card-body">
         <p className="mb-3 text-secondary">
-          Rishabh Gangwar has requested to move this service from{' '}
+          You have requested to move this service from{' '}
           <span className="fw-semibold">"{transitionCopy.from}"</span>
           {' '}to{' '}
           <span className="fw-semibold">"{transitionCopy.to}"</span>.
         </p>
-        <PrimaryButton className="w-100" leftIcon="external-link" size="default">
-          Take action
-        </PrimaryButton>
+        <SecondaryButton className="w-100" tone="danger" leftIcon="undo" size="default" onClick={onRevokeRequest}>
+            Revoke request
+          </SecondaryButton>
       </div>
     </section>
   );
 }
 
-function ActivityRail({ items, flushTop = false }) {
+function ActivityRail({ items, flushTop = false, serviceId }) {
+  const [open, setOpen] = useState(null);
   return (
     <section className={joinClasses('smplfy-sample-details-activity', flushTop ? 'mt-0' : '')}>
       <div className="d-flex align-items-center justify-content-between">
         <h2>Activity</h2>
-        <button className="smplfy-btn btn btn-link p-0 border-0 text-decoration-underline" type="button">
+        <button className="smplfy-btn btn btn-link p-0 border-0 text-decoration-underline" type="button" onClick={() => setOpen(0)}>
           See all
         </button>
       </div>
       <ol className="smplfy-sample-details-timeline list-unstyled mb-0">
-        {items.map((item) => (
-          <li className={`is-${item.tone}`} key={`${item.label}-${item.time}`}>
+        {items.map((item, index) => (
+          <li className={`is-${item.tone}`} key={item.key ?? `${item.label}-${item.time}`}>
+            <button type="button" className="smplfy-trail-hit" aria-label={`View details: ${item.label}`} onClick={() => setOpen(index)} />
             <span />
             <div>
               <div>{item.label}</div>
@@ -487,10 +558,12 @@ function ActivityRail({ items, flushTop = false }) {
           </li>
         ))}
       </ol>
+      {open !== null ? (
+        <ActivityTrailModal items={items} initialIndex={open} entityLabel={serviceId} onClose={() => setOpen(null)} />
+      ) : null}
     </section>
   );
 }
-
 const approvalConfirmationConfig = {
   'request-approval': {
     title: 'Request approval',
@@ -564,6 +637,10 @@ export default function ServiceDetailsPage({
   const [draftTemplateRows, setDraftTemplateRows] = useState(initialTemplateRows);
   const [isTemplateEditing, setIsTemplateEditing] = useState(false);
   const [approvalConfirmationAction, setApprovalConfirmationAction] = useState(null);
+  const [revokeModalOpen, setRevokeModalOpen] = useState(false);
+  // The trail is a log: each action adds an entry on top, so a revoke reads
+  // as "Revoked" above the request it withdrew.
+  const [activityLog, setActivityLog] = useState(() => serviceStageConfig[initialServiceStage]?.activity ?? serviceStageConfig['service-created'].activity);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const stageConfig = serviceStageConfig[serviceStage] ?? serviceStageConfig['service-created'];
@@ -573,8 +650,10 @@ export default function ServiceDetailsPage({
     status: currentStatus,
     details: templateValues.summary,
   };
-  const activityItems = getActivityItems(serviceStage, currentService);
+  const activityItems = getActivityItems(activityLog, currentService);
   const showApprovalRequest = Boolean(stageConfig.actionRequired);
+  const latestRequest = activityItems.find((item) => item.label.toLowerCase() === 'approval requested');
+  const requestedOn = latestRequest ? `${latestRequest.date}, ${latestRequest.time}` : '-';
 
   useEffect(() => {
     setServiceStage(initialServiceStage);
@@ -583,6 +662,8 @@ export default function ServiceDetailsPage({
     setDraftTemplateRows(initialTemplateRows);
     setIsTemplateEditing(false);
     setApprovalConfirmationAction(null);
+    setRevokeModalOpen(false);
+    setActivityLog(serviceStageConfig[initialServiceStage]?.activity ?? serviceStageConfig['service-created'].activity);
     setToastVisible(false);
     nextTemplateRowIdRef.current = initialTemplateRows.length + 1;
   }, [initialServiceStage, initialTemplateRows, initialTemplateValues, resolvedService.id]);
@@ -597,6 +678,17 @@ export default function ServiceDetailsPage({
     });
   };
 
+  const logActivity = (label, comment) => {
+    setActivityLog((current) => [{ label, comment, ...activityStamp() }, ...current]);
+  };
+  const handleRevokeRequest = (reason) => {
+    const target = serviceStageConfig[serviceStage]?.revokeTo;
+    if (!target) return;
+    setServiceStage(target);
+    logActivity('Approval Request Revoked', reason || undefined);
+    setRevokeModalOpen(false);
+    showToast('Approval request revoked.');
+  };
   const handleOpenApprovalConfirmation = (action) => {
     setApprovalConfirmationAction(action);
   };
@@ -604,6 +696,7 @@ export default function ServiceDetailsPage({
   const handleSubmitApprovalConfirmation = () => {
     if (approvalConfirmationAction === 'request-approval') {
       setServiceStage('approval-requested');
+      logActivity('Approval Requested');
       setApprovalConfirmationAction(null);
       showToast('Approval requested successfully.');
       return;
@@ -611,6 +704,7 @@ export default function ServiceDetailsPage({
 
     if (approvalConfirmationAction === 'send-for-approval') {
       setServiceStage('final-approval-requested');
+      logActivity('Approval requested');
       setApprovalConfirmationAction(null);
       showToast('Service sent for approval successfully.');
     }
@@ -744,12 +838,22 @@ export default function ServiceDetailsPage({
             </div>
           </div>
           <aside className="smplfy-sample-details-rail">
-            {showApprovalRequest ? <ApprovalRequestPanel serviceStage={serviceStage} /> : null}
-            <ActivityRail items={activityItems} flushTop={!showApprovalRequest} />
+            {showApprovalRequest ? <ApprovalRequestPanel serviceStage={serviceStage} onRevokeRequest={() => setRevokeModalOpen(true)} /> : null}
+            <ActivityRail items={activityItems} flushTop={!showApprovalRequest} serviceId={resolvedService.id} />
           </aside>
         </div>
       </main>
 
+      <RevokeRequestModal
+        open={revokeModalOpen}
+        requestLabel="approval request"
+        summary={[
+          { label: 'Requested on', value: requestedOn },
+          { label: 'Status', value: 'Approval pending' },
+        ]}
+        onCancel={() => setRevokeModalOpen(false)}
+        onConfirm={handleRevokeRequest}
+      />
       <ApprovalConfirmationModal
         action={approvalConfirmationAction}
         onCancel={() => setApprovalConfirmationAction(null)}

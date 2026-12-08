@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import ActivityTrailModal from './designHandoffActivity/ActivityTrailDesignModal';
+import { buildApprovalRequest, buildRevocation } from '../components/ActivityTrail/approvalRequest';
 import AppChrome from '../components/AppChrome/AppChrome';
 import AppIcon from '../components/AppIcon';
 import Checkbox from '../components/Checkbox/Checkbox';
@@ -6,6 +8,7 @@ import DataTable from '../components/DataTable';
 import { FormElement } from '../components/FormControls';
 import Modal from '../components/Modal/Modal';
 import PrimaryButton from '../components/PrimaryButton/PrimaryButton';
+import RevokeRequestModal from '../components/RevokeRequestModal/RevokeRequestModal';
 import SecondaryButton from '../components/SecondaryButton';
 import StatusPill from '../components/StatusPill';
 import errorAccessIllustration from '../../error 1.png';
@@ -44,6 +47,117 @@ const nodeActionOptions = [
   'Enable Job Card',
 ];
 
+// Sample events for the Activity trail handoff item, newest first. The sample
+// moves Pending, Under Analysis, Under Review, Reviewed, Approved. A request
+// carries the state change, approval type and every recipient's response. A
+// revoke changes no state, so it carries only the original request.
+const REVIEW_REQUEST_ORIGINAL = buildApprovalRequest({
+  fromState: 'Under Analysis',
+  toState: 'Under Review',
+  requestedBy: 'Renuka',
+  requestedOn: '03/12/26, 09:40 AM',
+  comment: 'Please review the analysis results',
+  approvalType: 'any',
+  recipients: [{ name: 'Technical Manager', status: 'Pending' }],
+});
+const ACTIVITY_TRAIL_SAMPLE_ITEMS = [
+  {
+    label: 'Sample Approved',
+    time: '10:15 AM',
+    date: '08/12/26',
+    person: 'Dr. Yogesh Potdar',
+    tone: 'success',
+    request: buildApprovalRequest({
+      fromState: 'Reviewed',
+      toState: 'Approved',
+      requestedBy: 'Dr. Yogesh Potdar',
+      comment: 'Final approval for release',
+      approvalType: 'all',
+      recipients: [
+        { name: 'Cybit Admin', status: 'Approved', daysTaken: 1, decisionOn: '08/12/26, 10:15 AM', comment: 'Approved' },
+        { name: 'Quality Team', status: 'Approved', daysTaken: 0, decisionOn: '07/12/26, 06:02 PM', comment: 'All checks complete' },
+        { name: 'Dr. Yogesh Potdar', status: 'Approved', daysTaken: 0, decisionOn: '07/12/26, 05:30 PM', comment: 'Auto Approved' },
+        { name: 'Dr. Arun', status: 'Approved', daysTaken: 1, decisionOn: '07/12/26, 04:45 PM', comment: 'Reviewed, no issues' },
+        { name: 'Technical Manager', status: 'Approved', daysTaken: 2, decisionOn: '07/12/26, 11:10 AM', comment: 'Approved after the retest' },
+        { name: 'Dharini Kakkad', status: 'Approved', daysTaken: 1, decisionOn: '06/12/26, 03:20 PM', comment: '-' },
+        { name: 'Renuka', status: 'Approved', daysTaken: 0, decisionOn: '06/12/26, 01:05 PM', comment: 'Looks fine' },
+        { name: 'Lab Head', status: 'Approved', daysTaken: 3, decisionOn: '06/12/26, 09:40 AM', comment: 'Approved' },
+        { name: 'Store Manager', status: 'Approved', daysTaken: 1, decisionOn: '05/12/26, 05:15 PM', comment: 'Stock reserved' },
+        { name: 'Compliance Officer', status: 'Approved', daysTaken: 2, decisionOn: '05/12/26, 02:30 PM', comment: 'Documents verified' },
+      ],
+    }),
+  },
+  {
+    label: 'Sample Reviewed',
+    time: '03:48 PM',
+    date: '05/12/26',
+    person: 'Dharini Kakkad',
+    tone: 'warning',
+    request: buildApprovalRequest({
+      fromState: 'Under Review',
+      toState: 'Reviewed',
+      requestedBy: 'Dharini Kakkad',
+      approvalType: 'any',
+      recipients: [
+        { name: 'Dr. Arun', status: 'Approved', daysTaken: 1, decisionOn: '06/12/26, 11:20 AM', comment: 'Reviewed, no issues' },
+        { name: 'Technical Manager', status: 'Pending' },
+        { name: 'Cybit Admin', status: 'Rejected', daysTaken: 2, decisionOn: '07/12/26, 09:05 AM', comment: 'Need the sample photos attached before this can move forward. The batch label in photo 2 is unreadable, so please recapture it and resubmit.' },
+      ],
+    }),
+  },
+  {
+    label: 'Sample Under Review',
+    time: '10:20 AM',
+    date: '03/12/26',
+    person: 'Renuka',
+    tone: 'warning',
+    request: buildApprovalRequest({
+      fromState: 'Under Analysis',
+      toState: 'Under Review',
+      requestedBy: 'Renuka',
+      comment: 'Results corrected, sending again',
+      approvalType: 'all',
+      recipients: [
+        { name: 'Technical Manager', status: 'Approved', daysTaken: 0, decisionOn: '03/12/26, 02:10 PM', comment: 'Accepted for review' },
+        { name: 'Quality Team', status: 'Approved', daysTaken: 2, decisionOn: '05/12/26, 09:30 AM', comment: 'Accepted for review after going through every batch record attached to this sample. The assay results for lots 4412 to 4419 are within limits, but lot 4417 showed a borderline dissolution value on the first run and passed on the repeat. The retained sample seal is intact in every photo. Moisture content was checked twice because the first balance reading drifted. The reference standard certificate is valid until March. Please keep the original chromatograms with the batch file and make sure the analyst initials every page before dispatch. Nothing further is needed from the quality team at this stage unless the customer asks for a revised report.' },
+      ],
+    }),
+  },
+  {
+    label: 'Review Request Revoked',
+    time: '09:55 AM',
+    date: '03/12/26',
+    person: 'Renuka',
+    tone: 'neutral',
+    comment: 'Wrong parameters attached',
+    revoke: buildRevocation(REVIEW_REQUEST_ORIGINAL, 'Wrong parameters attached'),
+  },
+  {
+    label: 'Review Requested',
+    time: '09:40 AM',
+    date: '03/12/26',
+    person: 'Renuka',
+    tone: 'warning',
+    request: REVIEW_REQUEST_ORIGINAL,
+  },
+  {
+    label: 'Sample Under Analysis',
+    time: '11:30 AM',
+    date: '02/12/26',
+    person: 'Renuka',
+    tone: 'warning',
+    request: buildApprovalRequest({
+      fromState: 'Pending',
+      toState: 'Under Analysis',
+      requestedBy: 'Renuka',
+      approvalType: 'any',
+      recipients: [
+        { name: 'Dharini Kakkad', status: 'Approved', daysTaken: 0, decisionOn: '02/12/26, 11:45 AM', comment: 'Go ahead' },
+      ],
+    }),
+  },
+  { label: 'Sample Created', time: '10:05 AM', date: '02/12/26', person: 'Renuka', tone: 'success' },
+];
 // Columns the listing can be sorted by.
 const HANDOFF_COLUMNS = [
   { key: 'label', label: 'Name', type: 'text' },
@@ -364,9 +478,25 @@ export default function DesignHandoffPage({
   const [nodeDetailsModalOpen, setNodeDetailsModalOpen] = useState(false);
   const [taskAccessErrorModalOpen, setTaskAccessErrorModalOpen] = useState(false);
   const [taskCooldownErrorModalOpen, setTaskCooldownErrorModalOpen] = useState(false);
+  const [revokeModalOpen, setRevokeModalOpen] = useState(false);
+  const [activityTrailOpen, setActivityTrailOpen] = useState(false);
   const [sortState, setSortState] = useState({ key: 'addedOn', direction: 'desc' });
 
   const handoffItems = [
+    {
+      key: 'request-revoke-modal',
+      label: 'Request Revoke modal',
+      type: 'Modal',
+      addedOn: '08/12/2026',
+      onClick: () => setRevokeModalOpen(true),
+    },
+    {
+      key: 'activity-trail',
+      label: 'Activity trail',
+      type: 'Modal',
+      addedOn: '08/12/2026',
+      onClick: () => setActivityTrailOpen(true),
+    },
     {
       key: 'decision-rules-listing-v2',
       label: 'Decision Rules listing',
@@ -591,6 +721,24 @@ export default function DesignHandoffPage({
         open={taskCooldownErrorModalOpen}
         onClose={() => setTaskCooldownErrorModalOpen(false)}
       />
+      <RevokeRequestModal
+        open={revokeModalOpen}
+        requestLabel="review request"
+        summary={[
+          { label: 'Requested on', value: '13 June 2026, 13:54' },
+          { label: 'Status', value: 'Review pending' },
+        ]}
+        onCancel={() => setRevokeModalOpen(false)}
+        onConfirm={() => setRevokeModalOpen(false)}
+      />
+      {activityTrailOpen ? (
+        <ActivityTrailModal
+          items={ACTIVITY_TRAIL_SAMPLE_ITEMS}
+          initialIndex={0}
+          entityLabel="Analab/2026/295"
+          onClose={() => setActivityTrailOpen(false)}
+        />
+      ) : null}
     </AppChrome>
   );
 }

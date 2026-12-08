@@ -9,6 +9,7 @@ export default function DataTable({
   className = '',
   responsive = true,
   stickyActionColumn = false,
+  hover = true,
   ...props
 }) {
   const responsiveRef = useRef(null);
@@ -40,7 +41,7 @@ export default function DataTable({
       className={joinClasses(
         'smplfy-table',
         'table',
-        'table-hover',
+        hover && 'table-hover',
         'align-middle',
         'mb-0',
         stickyActionColumn && 'smplfy-table-sticky-action',

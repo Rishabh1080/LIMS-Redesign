@@ -1,0 +1,280 @@
+/* "See all" activity view: event list on the left, the selected event on the right. */
+.smplfy-trail {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  height: min(620px, calc(100vh - 220px));
+  min-height: 360px;
+  border-top: 1px solid var(--smplfy-primitive-neutral-300);
+}
+
+/* Wide enough for the event list and its detail side by side. */
+.smplfy-modal > .modal-dialog.smplfy-trail-dialog {
+  --smplfy-modal-custom-width: 1280px;
+}
+/* Title lines up with the subtitle underneath it. */
+.smplfy-trail-dialog .modal-title {
+  padding-left: 8px;
+}
+
+/* ---- Event list ------------------------------------------------------------ */
+.smplfy-trail-list {
+  overflow-y: auto;
+  padding: 8px 8px 16px;
+  background: var(--smplfy-primitive-neutral-200);
+  border-right: 1px solid var(--smplfy-primitive-neutral-300);
+}
+.smplfy-trail-day h4 {
+  position: sticky;
+  top: -8px;
+  z-index: 1;
+  margin: 0;
+  padding: 8px 8px 8px 40px;
+  background: var(--smplfy-primitive-neutral-200);
+  color: var(--smplfy-semantic-color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+/* One rail runs through every dot. Each day draws its stretch of it, the date
+   heading draws its own (the heading has a background that would hide it) and
+   gets a dash on the line instead of a dot. */
+.smplfy-trail-day {
+  position: relative;
+}
+.smplfy-trail-day::before,
+.smplfy-trail-day h4::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 19px;
+  width: 1px;
+  background: var(--smplfy-primitive-neutral-400);
+}
+.smplfy-trail-day:first-child::before,
+.smplfy-trail-day:first-child h4::before {
+  top: 16px;
+}
+.smplfy-trail-day:last-child::before {
+  bottom: 26px;
+}
+.smplfy-trail-day h4::after {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: 14px;
+  width: 11px;
+  height: 2px;
+  background: var(--smplfy-primitive-neutral-400);
+}
+.smplfy-trail-list button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--smplfy-semantic-color-text-default);
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+.smplfy-trail-list button:hover {
+  background: var(--smplfy-primitive-neutral-300);
+}
+.smplfy-trail-list button:focus-visible {
+  outline: 2px solid var(--smplfy-primitive-blue-500);
+  outline-offset: -2px;
+}
+.smplfy-trail-dot {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  box-sizing: border-box;
+  border: 3px solid var(--smplfy-primitive-neutral-400);
+  border-radius: 50%;
+  background: var(--smplfy-primitive-neutral-100);
+}
+.smplfy-trail-day li.is-success .smplfy-trail-dot {
+  border-color: var(--smplfy-primitive-green-500);
+  background: var(--smplfy-primitive-green-150);
+}
+.smplfy-trail-day li.is-warning .smplfy-trail-dot {
+  border-color: var(--smplfy-primitive-yellow-550);
+  background: var(--smplfy-primitive-yellow-150);
+}
+.smplfy-trail-day li.is-info .smplfy-trail-dot {
+  border-color: var(--smplfy-primitive-blue-500);
+  background: var(--smplfy-primitive-blue-200);
+}
+.smplfy-trail-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.smplfy-trail-label {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.smplfy-trail-meta {
+  overflow: hidden;
+  color: var(--smplfy-semantic-color-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Selected event: a tinted row and a heavier label. The rail line stays
+   visible on top of the tint (z-index on li::before). */
+.smplfy-trail-day li.is-active button {
+  background: var(--smplfy-primitive-neutral-300);
+}
+.smplfy-trail-day li.is-active .smplfy-trail-label {
+  font-weight: 600;
+}
+
+/* ---- Detail ---------------------------------------------------------------- */
+.smplfy-trail-detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.smplfy-trail-detail-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+}
+.smplfy-trail-detail-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.smplfy-trail-detail-head h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.smplfy-trail-fields {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 12px 16px;
+  margin: 16px 0 0;
+  font-size: 14px;
+}
+.smplfy-trail-fields > div {
+  display: contents;
+}
+.smplfy-trail-fields dt {
+  color: var(--smplfy-semantic-color-text-muted);
+  font-weight: 400;
+}
+.smplfy-trail-fields dd {
+  margin: 0;
+}
+.smplfy-trail-transition {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--smplfy-semantic-color-text-muted);
+}
+.smplfy-trail-responses {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--smplfy-primitive-neutral-300);
+}
+.smplfy-trail-responses-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.smplfy-trail-responses-head h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+/* Response table: the standard bordered table, fitted to the pane (no
+   min-width), fixed columns so long text truncates, and no row hover. */
+.smplfy-trail-table {
+  --smplfy-table-min-width: 0;
+  --smplfy-table-hover-bg: var(--smplfy-table-bg);
+}
+.smplfy-trail-table .smplfy-table.table {
+  table-layout: fixed;
+}
+/* "Original request (View)": the link keeps the heading's colour, lighter,
+   with a dotted underline that turns solid on hover. */
+.smplfy-trail-view-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.smplfy-trail-view-link:hover {
+  text-decoration-style: solid;
+}
+.smplfy-trail-view-link:focus-visible {
+  outline: 2px solid var(--smplfy-primitive-blue-500);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.smplfy-trail-detail-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  border-top: 1px solid var(--smplfy-primitive-neutral-300);
+  color: var(--smplfy-semantic-color-text-muted);
+  font-size: 14px;
+}
+
+@media (max-width: 767.98px) {
+  .smplfy-trail {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 200px minmax(0, 1fr);
+  }
+  .smplfy-trail-list {
+    border-right: 0;
+    border-bottom: 1px solid var(--smplfy-primitive-neutral-300);
+  }
+}
+
+/* ---- Rail items: each event opens its detail ------------------------------- */
+.smplfy-trail-hit {
+  position: absolute;
+  inset: 0 -4px;
+  z-index: 1;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.smplfy-trail-hit:focus-visible {
+  outline: 2px solid var(--smplfy-primitive-blue-500);
+  outline-offset: -2px;
+}
+li:has(> .smplfy-trail-hit:hover) {
+  background: var(--smplfy-primitive-neutral-300);
+  border-radius: 8px;
+}
+

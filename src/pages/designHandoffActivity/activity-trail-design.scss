@@ -1,0 +1,278 @@
+/* Design Handoff copy of the Activity modal. Geometry comes from the three
+   variables below; everything else uses design-system tokens or Bootstrap. */
+.smplfy-modal > .modal-dialog.smplfy-trail2-dialog {
+  --smplfy-modal-custom-width: 1280px;
+  /* Bootstrap subtracts a margin this modal doesn't have, which sat it high. */
+  min-height: 100%;
+}
+/* The shared subtitle carries 8px of left padding; the title matches it. */
+.smplfy-trail2-dialog .modal-title {
+  padding-left: var(--smplfy-button-space-2);
+}
+
+.smplfy-trail2 {
+  --bs-border-color: var(--smplfy-modal-divider);
+  --trail-dot: 17px;
+  --trail-pad: var(--smplfy-button-space-3);
+  --trail-row: 52px;
+  --trail-rail-x: calc(var(--trail-pad) + var(--trail-dot) / 2);
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  height: min(620px, calc(var(--smplfy-modal-max-block-size) - 8rem));
+  min-height: 0;
+}
+.smplfy-trail2-muted,
+.smplfy-trail2-meta,
+.smplfy-trail2-fields dt,
+.smplfy-trail2-day h4 {
+  color: var(--smplfy-semantic-color-text-muted);
+}
+
+/* ---- Event list ------------------------------------------------------------ */
+.smplfy-trail2-list {
+  overflow-y: auto;
+  padding: var(--smplfy-button-space-2);
+  background: var(--smplfy-primitive-neutral-150);
+}
+.smplfy-trail2-day {
+  position: relative;
+}
+.smplfy-trail2-day h4 {
+  position: sticky;
+  top: calc(var(--smplfy-button-space-2) * -1);
+  z-index: 1;
+  margin: 0;
+  padding:
+    var(--smplfy-button-space-2)
+    var(--smplfy-button-space-2)
+    var(--smplfy-button-space-2)
+    calc(var(--trail-pad) + var(--trail-dot) + var(--smplfy-button-space-3));
+  background: var(--smplfy-primitive-neutral-150);
+  font-size: var(--smplfy-table-head-font-size);
+  line-height: var(--smplfy-table-head-line-height);
+  font-weight: var(--smplfy-table-head-font-weight);
+}
+/* One rail runs through every dot. The sticky heading has a background that
+   would hide it, so it draws its own stretch and a dash instead of a dot. */
+.smplfy-trail2-day::before,
+.smplfy-trail2-day h4::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--trail-rail-x);
+  width: 1px;
+  background: var(--smplfy-primitive-neutral-400);
+}
+.smplfy-trail2-day::before {
+  /* Above the hover and selected backgrounds, below the dots (later in the tree). */
+  z-index: 1;
+}
+.smplfy-trail2-day:first-child::before,
+.smplfy-trail2-day:first-child h4::before {
+  top: calc(var(--smplfy-button-space-2) + var(--smplfy-table-head-line-height) / 2);
+}
+.smplfy-trail2-day:last-child::before {
+  bottom: calc(var(--trail-row) / 2);
+}
+.smplfy-trail2-day h4::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--smplfy-button-space-2) + var(--smplfy-table-head-line-height) / 2 - 1px);
+  left: calc(var(--trail-rail-x) - var(--trail-dot) / 4);
+  width: calc(var(--trail-dot) / 2);
+  height: 2px;
+  background: var(--smplfy-primitive-neutral-400);
+}
+.smplfy-trail2-list button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--smplfy-button-space-3);
+  width: 100%;
+  min-height: var(--trail-row);
+  padding: var(--smplfy-button-space-2) var(--smplfy-button-space-3) var(--smplfy-button-space-2) var(--trail-pad);
+  border: 0;
+  border-radius: var(--smplfy-button-space-2);
+  background: transparent;
+  color: var(--smplfy-semantic-color-text-default);
+  text-align: left;
+}
+.smplfy-trail2-list button:hover {
+  background: var(--smplfy-primitive-neutral-200);
+}
+/* Selected: a clear step darker than hover, with a hairline ring so it still
+   reads on low-contrast screens. */
+.smplfy-trail2-day li.is-active button {
+  background: var(--smplfy-primitive-neutral-300);
+  box-shadow: inset 0 0 0 1px var(--smplfy-primitive-neutral-400);
+}
+.smplfy-trail2-list button:focus-visible {
+  outline: 0;
+  box-shadow: var(--smplfy-list-group-item-focus-ring);
+}
+.smplfy-trail2-dot {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 var(--trail-dot);
+  width: var(--trail-dot);
+  height: var(--trail-dot);
+  box-sizing: border-box;
+  border: 3px solid var(--smplfy-primitive-neutral-400);
+  border-radius: 50%;
+  background: var(--smplfy-primitive-neutral-100);
+}
+.smplfy-trail2-day li.is-success .smplfy-trail2-dot {
+  border-color: var(--smplfy-primitive-green-500);
+  background: var(--smplfy-primitive-green-150);
+}
+.smplfy-trail2-day li.is-warning .smplfy-trail2-dot {
+  border-color: var(--smplfy-primitive-yellow-550);
+  background: var(--smplfy-primitive-yellow-150);
+}
+.smplfy-trail2-day li.is-info .smplfy-trail2-dot {
+  border-color: var(--smplfy-primitive-blue-500);
+  background: var(--smplfy-primitive-blue-200);
+}
+.smplfy-trail2-label {
+  font-size: var(--smplfy-table-cell-font-size);
+  line-height: var(--smplfy-table-cell-line-height);
+}
+.smplfy-trail2-meta {
+  font-size: var(--smplfy-field-label-font-size);
+  line-height: var(--smplfy-table-head-line-height);
+}
+.smplfy-trail2-day li.is-active .smplfy-trail2-label {
+  font-weight: 600;
+}
+
+/* ---- Detail ---------------------------------------------------------------- */
+.smplfy-trail2-detail {
+  min-height: 0;
+}
+.smplfy-trail2-fields {
+  font-size: var(--smplfy-table-cell-font-size);
+}
+.smplfy-trail2-table {
+  --smplfy-table-min-width: 0;
+  /* 4px shorter than the default header and rows. */
+  --smplfy-table-head-padding-y: 12px;
+  --smplfy-table-cell-padding-y: 14px;
+}
+.smplfy-trail2-table .smplfy-table.table {
+  table-layout: fixed;
+}
+/* The wrapper already draws the table's outer border, so the cells on the
+   outer edge drop theirs (otherwise the edge is 2px thick). */
+.smplfy-trail2-table .table-responsive > .smplfy-table > :not(caption) > * > :first-child {
+  border-left-width: 0;
+}
+.smplfy-trail2-table .table-responsive > .smplfy-table > :not(caption) > * > :last-child {
+  border-right-width: 0;
+}
+.smplfy-trail2-table .table-responsive > .smplfy-table > thead > tr,
+.smplfy-trail2-table .table-responsive > .smplfy-table > thead > tr > * {
+  border-top-width: 0;
+}
+.smplfy-trail2-table .table-responsive > .smplfy-table > tbody > tr:last-child,
+.smplfy-trail2-table .table-responsive > .smplfy-table > tbody > tr:last-child > * {
+  border-bottom-width: 0;
+}
+/* "View" reads as part of the heading: same colour, lighter, dotted underline
+   that turns solid on hover. */
+.smplfy-trail2-view {
+  text-decoration-style: dotted;
+  text-underline-offset: var(--smplfy-link-underline-offset);
+}
+.smplfy-trail2-view:hover {
+  text-decoration-style: solid;
+}
+
+@media (max-width: 767.98px) {
+  .smplfy-trail2 {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 200px minmax(0, 1fr);
+  }
+  .smplfy-trail2-list {
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--smplfy-modal-divider);
+  }
+}
+
+/* Sticky header: the table scrolls with the pane, so its wrapper must not be
+   a scroll container of its own. The header keeps the wrapper's rounded top
+   corners and draws its own bottom line (collapsed borders don't stick). */
+.smplfy-trail2-table .table-responsive {
+  overflow: visible;
+}
+.smplfy-trail2-table .smplfy-table > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: inset 0 -1px 0 var(--smplfy-table-border);
+}
+.smplfy-trail2-table .smplfy-table > thead > tr > th:first-child {
+  border-top-left-radius: calc(var(--smplfy-table-radius) - 1px);
+}
+.smplfy-trail2-table .smplfy-table > thead > tr > th:last-child {
+  border-top-right-radius: calc(var(--smplfy-table-radius) - 1px);
+}
+/* Comments wrap to at most four lines, then end in an ellipsis. */
+.smplfy-trail2-table .smplfy-table td.smplfy-trail2-comment {
+  white-space: normal;
+}
+.smplfy-trail2-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  max-height: calc(4 * var(--smplfy-table-cell-line-height));
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.smplfy-trail2-clamp:focus-visible {
+  outline: 0;
+  box-shadow: var(--smplfy-list-group-item-focus-ring);
+}
+/* Full comment on rest-hover. Same dark tooltip as the parameter circles. */
+.smplfy-trail2-tooltip {
+  position: fixed;
+  z-index: calc(var(--smplfy-modal-z-index) + 10);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 2 * var(--smplfy-button-space-4)));
+  max-height: 40vh;
+  overflow-y: auto;
+  padding:
+    var(--smplfy-parameter-tooltip-padding-y)
+    var(--smplfy-parameter-tooltip-padding-x);
+  border-radius: var(--smplfy-parameter-tooltip-radius);
+  background: var(--smplfy-parameter-tooltip-bg);
+  color: var(--smplfy-parameter-tooltip-text);
+  box-shadow: var(--smplfy-parameter-tooltip-shadow);
+  font-size: var(--smplfy-parameter-tooltip-name-font-size);
+  line-height: var(--smplfy-parameter-tooltip-name-line-height);
+  font-weight: var(--smplfy-table-cell-font-weight);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+
+/* One line between the header and the first row: the header's own shadow
+   (it is the one that stays put while scrolling), so the collapsed borders on
+   either side of it are dropped. */
+.smplfy-trail2-table .smplfy-table > thead > tr,
+.smplfy-trail2-table .smplfy-table > thead > tr > * {
+  border-bottom-width: 0;
+}
+.smplfy-trail2-table .smplfy-table > tbody > tr:first-child,
+.smplfy-trail2-table .smplfy-table > tbody > tr:first-child > * {
+  border-top-width: 0;
+}
+/* With the wrapper no longer clipping (so the header can stick), the last row's
+   corner cells round themselves to follow the wrapper's border. */
+.smplfy-trail2-table .smplfy-table > tbody > tr:last-child > :first-child {
+  border-bottom-left-radius: calc(var(--smplfy-table-radius) - 1px);
+}
+.smplfy-trail2-table .smplfy-table > tbody > tr:last-child > :last-child {
+  border-bottom-right-radius: calc(var(--smplfy-table-radius) - 1px);
+}
