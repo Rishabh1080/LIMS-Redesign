@@ -54,7 +54,7 @@ export default function RevokeFlowGuide({ completed, onRestart }) {
       </div>
       <div className="card-body">
         <p className="mb-4">
-          This is a working Inward Details page. Follow the steps to send a request and then revoke it.
+          This is a working Inward Details page. The revoke functionality will work similarly for every workflow based entity- Test Requests, Inwards, etc.
         </p>
         <ol className="smplfy-revoke-guide list-unstyled mb-0">
           {STEPS.map((step, index) => {

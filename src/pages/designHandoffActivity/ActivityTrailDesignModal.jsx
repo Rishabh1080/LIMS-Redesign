@@ -211,7 +211,10 @@ function Detail({ item, position, total, onPrevious, onNext, onOpenOriginal }) {
     : [
         ...(item.person ? [{ label: revoke ? 'Revoked by' : 'Performed by', value: item.person }] : []),
         { label: revoke ? 'Revoked on' : 'Date and time', value: `${item.date}, ${item.time}` },
-        ...((item.comment ?? revoke?.reason) ? [{ label: revoke ? 'Reason' : 'Comment', value: item.comment ?? revoke.reason }] : []),
+        // A revoke always shows its comment, with a dash when none was written.
+        ...(revoke
+          ? [{ label: 'Comment', value: item.comment || revoke.reason || '-' }]
+          : (item.comment ? [{ label: 'Comment', value: item.comment }] : [])),
       ];
   return (
     <section className="d-flex flex-column min-w-0 smplfy-trail2-detail" aria-live="polite">
