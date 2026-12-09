@@ -159,7 +159,7 @@ function Detail({ item, position, total, onPrevious, onNext, onOpenOriginal }) {
         ) : null}
       </div>
       <footer className="smplfy-trail-detail-foot">
-        <span>{position} of {total}</span>
+        <span>{total - position + 1} of {total}</span>
         <div className="d-flex gap-2">
           <SecondaryButton leftIcon="chevron-up" size="default" onClick={onPrevious} disabled={position === 1}>Newer</SecondaryButton>
           <SecondaryButton rightIcon="chevron-down" size="default" onClick={onNext} disabled={position === total}>Older</SecondaryButton>
@@ -201,7 +201,7 @@ export default function ActivityTrailModal({ items, initialIndex = 0, entityLabe
   return (
     <Modal
       open
-      title="Activity"
+      title="Activity Trail"
       titleId="activity-trail-title"
       titleIcon="history"
       subtitle={entityLabel ? `${entityLabel} · ${items.length} events` : `${items.length} events`}

@@ -236,7 +236,7 @@ function Detail({ item, position, total, onPrevious, onNext, onOpenOriginal }) {
         </div>
       </div>
       <footer className="d-flex align-items-center justify-content-between px-4 py-3 border-top">
-        <span className="smplfy-trail2-muted">{position} of {total}</span>
+        <span className="smplfy-trail2-muted">{total - position + 1} of {total}</span>
         <div className="d-flex gap-2">
           <SecondaryButton leftIcon="chevron-up" size="default" onClick={onPrevious} disabled={position === 1}>Newer</SecondaryButton>
           <SecondaryButton rightIcon="chevron-down" size="default" onClick={onNext} disabled={position === total}>Older</SecondaryButton>
@@ -273,7 +273,7 @@ export default function ActivityTrailDesignModal({ items, initialIndex = 0, enti
   return (
     <Modal
       open
-      title="Activity"
+      title="Activity Trail"
       titleId="activity-trail-title"
       titleIcon="history"
       subtitle={entityLabel ? `${entityLabel} · ${items.length} events` : `${items.length} events`}

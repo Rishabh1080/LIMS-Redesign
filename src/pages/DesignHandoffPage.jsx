@@ -8,7 +8,6 @@ import DataTable from '../components/DataTable';
 import { FormElement } from '../components/FormControls';
 import Modal from '../components/Modal/Modal';
 import PrimaryButton from '../components/PrimaryButton/PrimaryButton';
-import RevokeRequestModal from '../components/RevokeRequestModal/RevokeRequestModal';
 import SecondaryButton from '../components/SecondaryButton';
 import StatusPill from '../components/StatusPill';
 import errorAccessIllustration from '../../error 1.png';
@@ -471,6 +470,7 @@ function TaskCooldownErrorModal({ open, onClose }) {
 export default function DesignHandoffPage({
   onNavigate,
   onNewSample,
+  onOpenRevokeFlow,
   sidebarCollapsed,
   onSidebarCollapsedChange,
   sidebarBadgeCounts,
@@ -478,17 +478,16 @@ export default function DesignHandoffPage({
   const [nodeDetailsModalOpen, setNodeDetailsModalOpen] = useState(false);
   const [taskAccessErrorModalOpen, setTaskAccessErrorModalOpen] = useState(false);
   const [taskCooldownErrorModalOpen, setTaskCooldownErrorModalOpen] = useState(false);
-  const [revokeModalOpen, setRevokeModalOpen] = useState(false);
   const [activityTrailOpen, setActivityTrailOpen] = useState(false);
   const [sortState, setSortState] = useState({ key: 'addedOn', direction: 'desc' });
 
   const handoffItems = [
     {
-      key: 'request-revoke-modal',
-      label: 'Request Revoke modal',
-      type: 'Modal',
+      key: 'request-revoke-flow',
+      label: 'Request revoke flow',
+      type: 'Page',
       addedOn: '08/12/2026',
-      onClick: () => setRevokeModalOpen(true),
+      onClick: () => onOpenRevokeFlow?.(),
     },
     {
       key: 'activity-trail',
@@ -720,16 +719,6 @@ export default function DesignHandoffPage({
       <TaskCooldownErrorModal
         open={taskCooldownErrorModalOpen}
         onClose={() => setTaskCooldownErrorModalOpen(false)}
-      />
-      <RevokeRequestModal
-        open={revokeModalOpen}
-        requestLabel="review request"
-        summary={[
-          { label: 'Requested on', value: '13 June 2026, 13:54' },
-          { label: 'Status', value: 'Review pending' },
-        ]}
-        onCancel={() => setRevokeModalOpen(false)}
-        onConfirm={() => setRevokeModalOpen(false)}
       />
       {activityTrailOpen ? (
         <ActivityTrailModal

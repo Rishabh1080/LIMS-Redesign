@@ -283,6 +283,7 @@ export default function App() {
     reportingDate: null,
     delayed: undefined,
     sample: null,
+    revokeDemo: false,
   });
   const [allSamplesToast, setAllSamplesToast] = useState(null);
   const [inwardDetailsState, setInwardDetailsState] = useState({ inward: null });
@@ -422,6 +423,7 @@ export default function App() {
       sample = null,
       reportingDate = sample?.reportingDate ?? null,
       delayed = sample?.delayed,
+      revokeDemo = false,
     } = options;
 
     setSampleDetailsState({
@@ -433,6 +435,7 @@ export default function App() {
       reportingDate,
       delayed,
       sample,
+      revokeDemo,
     });
 
     if (initialToast === 'sample-created') {
@@ -446,6 +449,20 @@ export default function App() {
     setActivePage('sample-details');
   };
 
+  // Design Handoff "Request revoke flow": a real Sample Details page with a
+  // walkthrough bar, on a Pending sample so Send for Review is available.
+  const openRevokeFlowDemo = () => {
+    const demoSample = allSamplesDb.find((entry) => entry.status === 'Pending') ?? allSamplesDb[0];
+    openSampleDetails(demoSample.id, {
+      sourcePage: 'design-handoff',
+      sampleStatus: 'Pending',
+      createdOn: demoSample.createdOn ?? '06/03/2026, 10:13',
+      reportingDate: demoSample.reportingDate ?? null,
+      delayed: demoSample.delayed,
+      sample: demoSample,
+      revokeDemo: true,
+    });
+  };
   const openOriginalSampleDetails = (sampleId) => {
     const originalSample = allSamplesDb.find((sample) => sample.id === sampleId);
 
@@ -1199,13 +1216,14 @@ export default function App() {
         reportingDate={sampleDetailsState.reportingDate}
         delayed={sampleDetailsState.delayed}
         sample={sampleDetailsState.sample}
+        revokeDemo={sampleDetailsState.revokeDemo}
         onGoToInward={(inward) => openInwardDetails(inward, 'sample-details')}
         sampleCreationFlowSessionId={sampleCreationFlowRef.current.id}
         sampleCreationFlowStartedAt={sampleCreationFlowRef.current.startedAt}
         sampleCreationFormVariant={sampleCreationFlowRef.current.formVariant}
         onBack={() => {
           const { sourcePage } = sampleDetailsState;
-          if (['all-samples', 'all-samples-table', 'inward-details', 'all-products'].includes(sourcePage)) {
+          if (['all-samples', 'all-samples-table', 'inward-details', 'all-products', 'design-handoff'].includes(sourcePage)) {
             return setActivePage(sourcePage);
           }
           return setActivePage('workspace');
@@ -1736,6 +1754,7 @@ export default function App() {
       <DesignHandoffPage
         onNavigate={handleNavigate}
         onNewSample={openNewSample}
+        onOpenRevokeFlow={openRevokeFlowDemo}
         sidebarCollapsed={sidebarCollapsed}
         onSidebarCollapsedChange={setSidebarCollapsed}
         sidebarBadgeCounts={{ 'requests-for-me': requestsForMeSidebarBadgeCount }}

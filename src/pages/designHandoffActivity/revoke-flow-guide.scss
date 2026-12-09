@@ -1,0 +1,42 @@
+.smplfy-revoke-guide {
+  display: grid;
+  gap: var(--smplfy-button-space-4);
+  font-size: var(--smplfy-table-cell-font-size);
+}
+.smplfy-revoke-guide li > p {
+  /* Lines sit 1.5rem apart; the inline buttons overhang without widening them. */
+  padding-block: var(--smplfy-button-space-1);
+  line-height: 1.5rem;
+}
+.smplfy-revoke-guide-marker {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--smplfy-primitive-neutral-400);
+  border-radius: 50%;
+  color: var(--smplfy-semantic-color-text-muted);
+  font-size: var(--smplfy-table-head-font-size);
+  font-weight: var(--smplfy-table-head-font-weight);
+}
+.smplfy-revoke-guide li.is-current .smplfy-revoke-guide-marker {
+  border-color: var(--smplfy-primitive-blue-500);
+  background: var(--smplfy-primitive-blue-500);
+  color: var(--smplfy-primitive-neutral-100);
+}
+.smplfy-revoke-guide li.is-done .smplfy-revoke-guide-marker {
+  border-color: var(--smplfy-primitive-green-500);
+  color: var(--smplfy-primitive-green-500);
+}
+.smplfy-revoke-guide li.is-done > p {
+  color: var(--smplfy-semantic-color-text-muted);
+}
+.smplfy-revoke-guide-sample {
+  display: inline-block;
+  margin-inline: var(--smplfy-button-space-1);
+  margin-block: calc(var(--smplfy-button-space-1) * -1);
+  vertical-align: middle;
+  line-height: normal;
+}

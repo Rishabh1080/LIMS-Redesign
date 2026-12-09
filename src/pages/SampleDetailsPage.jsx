@@ -9,6 +9,7 @@ import Modal from '../components/Modal/Modal';
 import { FormElement, ToastNotification } from '../components/FormControls';
 import MoreActionButton from '../components/MoreActionButton';
 import PrimaryButton from '../components/PrimaryButton/PrimaryButton';
+import RevokeFlowGuide from './designHandoffActivity/RevokeFlowGuide';
 import RevokeRequestModal from '../components/RevokeRequestModal/RevokeRequestModal';
 import SecondaryButton from '../components/SecondaryButton';
 import StatusPill from '../components/StatusPill';
@@ -679,12 +680,17 @@ export default function SampleDetailsPage({
   sampleCreationFlowSessionId = null,
   sampleCreationFlowStartedAt = null,
   sampleCreationFormVariant = null,
+  revokeDemo = false,
 }) {
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState(toastMessageByKey['sample-created']);
   const [reviewRequested, setReviewRequested] = useState(false);
+  // Design Handoff walkthrough: set once the request has been revoked.
+  const [revokedOnce, setRevokedOnce] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [revokeModalOpen, setRevokeModalOpen] = useState(false);
+  // How many steps of the Design Handoff walkthrough the page has moved past.
+  const demoCompleted = revokedOnce ? 5 : revokeModalOpen ? 3 : reviewRequested ? 2 : reviewModalOpen ? 1 : 0;
   // Events from this visit, newest first, shown above the saved trail.
   const [recentActivity, setRecentActivity] = useState([]);
   const [approvalActionModalOpen, setApprovalActionModalOpen] = useState(false);
@@ -780,7 +786,18 @@ export default function SampleDetailsPage({
     showToast('review-request-success');
   };
 
+  const restartRevokeDemo = () => {
+    setReviewRequested(false);
+    setRevokedOnce(false);
+    setRecentActivity([]);
+    setReviewModalOpen(false);
+    setRevokeModalOpen(false);
+    setSendTo('');
+    setComments('');
+    setToastVisible(false);
+  };
   const handleRevokeRequest = (reason) => {
+    setRevokedOnce(true);
     setReviewRequested(false);
     setRevokeModalOpen(false);
     const lastRequest = recentActivity.find((entry) => entry.label === 'Review Requested')?.request
@@ -804,12 +821,14 @@ export default function SampleDetailsPage({
     'all-samples-table': 'All samples',
     'all-samples': 'All Samples',
     'inward-details': 'Inward Details',
+    'design-handoff': 'Design Handoff',
   };
   const sourceLabel = sourceLabelByPage[sourcePage] ?? 'Samples Workspace';
   const activeNavByPage = {
     'all-samples-table': 'all-samples-table',
     'all-samples': 'all-samples',
     'inward-details': 'all-products',
+    'design-handoff': 'design-handoff',
   };
   const activeNav = activeNavByPage[sourcePage] ?? 'samples-workspace';
   const isAmendmentSample = sample?.category === 'amendment-samples';
@@ -846,12 +865,18 @@ export default function SampleDetailsPage({
       <main className="smplfy-sample-details-page bg-body-tertiary p-4 min-vh-100">
         <div className="smplfy-sample-details-layout d-grid">
           <div className="smplfy-sample-details-main-panel">
-            <AmendmentSampleNotice
-              originalSampleId={originalSampleId}
-              onOpenOriginalSample={onOpenOriginalSample}
-            />
-            <InwardDetailsCard inward={sampleInward} onGoToInward={onGoToInward} />
-            <TestingDetailsCard product={sampleProduct} />
+            {revokeDemo ? (
+              <RevokeFlowGuide completed={demoCompleted} onRestart={restartRevokeDemo} />
+            ) : (
+              <>
+                <AmendmentSampleNotice
+                  originalSampleId={originalSampleId}
+                  onOpenOriginalSample={onOpenOriginalSample}
+                />
+                <InwardDetailsCard inward={sampleInward} onGoToInward={onGoToInward} />
+                <TestingDetailsCard product={sampleProduct} />
+              </>
+            )}
           </div>
           <aside className="smplfy-sample-details-rail">
             <ActionRequiredPanel
