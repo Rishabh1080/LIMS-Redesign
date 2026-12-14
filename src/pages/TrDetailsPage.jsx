@@ -7,7 +7,7 @@ import Modal from '../components/Modal/Modal';
 import PrimaryButton from '../components/PrimaryButton/PrimaryButton';
 import SecondaryButton from '../components/SecondaryButton';
 import StatusPill from '../components/StatusPill';
-import TestRequestApprovalActionModal from '../components/TestRequestApprovalActionModal';
+import RequestDetailsModal, { DETAILS_PAGE_APPROVERS } from '../components/RequestDetailsModal/RequestDetailsModal';
 import ActivityTrailModal from '../components/ActivityTrail/ActivityTrailModal';
 import { buildApprovalRequest } from '../components/ActivityTrail/approvalRequest';
 import '../components/ActivityTrail/activity-trail.scss';
@@ -834,12 +834,24 @@ export default function TrDetailsPage({
         onCancel={() => setRevokeModalOpen(false)}
         onConfirm={handleRevokeConfirm}
       />
-      <TestRequestApprovalActionModal
-        action={approvalModalOpen ? 'review' : null}
-        requestId={requestId}
-        onSubmit={handleSubmitApprovalAction}
-        onClose={() => setApprovalModalOpen(false)}
-      />
+      {approvalModalOpen ? (
+        <RequestDetailsModal
+          request={{
+            id: requestId,
+            title: requestId,
+            entityType: 'testRequest',
+            sourceState: 'Result Under Approval',
+            targetState: 'Reviewed',
+            requestedByName: 'Technical Manager',
+            requestedOn: '15 June 2026, 12:36',
+            comments: 'Review submitted test request',
+          }}
+          approvers={DETAILS_PAGE_APPROVERS}
+          respondedLabel="1/3 Responded"
+          onClose={() => setApprovalModalOpen(false)}
+          onSubmit={handleSubmitApprovalAction}
+        />
+      ) : null}
 
       <ToastNotification
         state={toastVisible ? 'default' : 'gone'}

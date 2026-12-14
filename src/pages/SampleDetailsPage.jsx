@@ -4,11 +4,11 @@ import AppChrome from '../components/AppChrome/AppChrome';
 import ActivityTrailModal from '../components/ActivityTrail/ActivityTrailModal';
 import { buildApprovalRequest, buildRevocation, markRequestRevoked } from '../components/ActivityTrail/approvalRequest';
 import '../components/ActivityTrail/activity-trail.scss';
-import Checkbox from '../components/Checkbox/Checkbox';
 import Modal from '../components/Modal/Modal';
 import { FormElement, ToastNotification } from '../components/FormControls';
 import MoreActionButton from '../components/MoreActionButton';
 import PrimaryButton from '../components/PrimaryButton/PrimaryButton';
+import RequestDetailsModal, { DETAILS_PAGE_APPROVERS } from '../components/RequestDetailsModal/RequestDetailsModal';
 import RevokeFlowGuide from './designHandoffActivity/RevokeFlowGuide';
 import RevokeRequestModal from '../components/RevokeRequestModal/RevokeRequestModal';
 import SecondaryButton from '../components/SecondaryButton';
@@ -104,17 +104,6 @@ const activityItems = [
   },
 ];
 
-const sampleApprovalChecklist = [
-  { key: 'parametersPresent', label: 'All parameters information is present ?' },
-  { key: 'sampleImagesPresent', label: 'Sample Images are present ?' },
-  { key: 'customerInfoPresent', label: 'Customer information is present ?' },
-  { key: 'nablMarked', label: 'NABL marking is done' },
-];
-
-const initialSampleApprovalChecklistState = sampleApprovalChecklist.reduce((accumulator, item) => {
-  accumulator[item.key] = false;
-  return accumulator;
-}, {});
 
 function joinClasses(...values) {
   return values.filter(Boolean).join(' ');
@@ -527,137 +516,6 @@ function ReviewRequestModal({ open, sendTo, comments, onSendToChange, onComments
   );
 }
 
-function SampleApprovalActionModal({ open, sampleId, onCancel, onSubmit }) {
-  const [comment, setComment] = useState('');
-  const [commentError, setCommentError] = useState('');
-  const [checklistValues, setChecklistValues] = useState(initialSampleApprovalChecklistState);
-  const [checklistError, setChecklistError] = useState('');
-
-  useEffect(() => {
-    if (!open) {
-      setComment('');
-      setCommentError('');
-      setChecklistValues(initialSampleApprovalChecklistState);
-      setChecklistError('');
-    }
-  }, [open]);
-
-  if (!open) {
-    return null;
-  }
-
-  const handleChecklistChange = (key, checked) => {
-    const nextChecklistValues = {
-      ...checklistValues,
-      [key]: checked,
-    };
-
-    setChecklistValues(nextChecklistValues);
-
-    if (sampleApprovalChecklist.every((item) => nextChecklistValues[item.key])) {
-      setChecklistError('');
-    }
-  };
-
-  const handleAction = (actionType) => {
-    let hasError = false;
-
-    if (!comment.trim()) {
-      setCommentError('Please add a comment to respond.');
-      hasError = true;
-    } else {
-      setCommentError('');
-    }
-
-    if (
-      actionType === 'approve'
-      && !sampleApprovalChecklist.every((item) => checklistValues[item.key])
-    ) {
-      setChecklistError('Complete all checks before approving this request.');
-      hasError = true;
-    } else {
-      setChecklistError('');
-    }
-
-    if (hasError) return;
-
-    onSubmit?.({
-      action: actionType,
-      sampleId,
-      comment,
-      checklistValues,
-    });
-  };
-
-  return (
-    <Modal
-      open={open}
-      title="Sample Approval"
-      titleId="sample-approval-action-title"
-      titleIcon="check"
-      onClose={onCancel}
-      size="md"
-      actionsClassName="justify-content-between"
-      actions={
-        <>
-          <PrimaryButton styleVariant="destructive" size="large" onClick={() => handleAction('reject')} leftIcon="close">
-            Reject
-          </PrimaryButton>
-          <PrimaryButton styleVariant="positive" size="large" onClick={() => handleAction('approve')} leftIcon="check">
-            Approve
-          </PrimaryButton>
-        </>
-      }
-    >
-      <div className="d-flex flex-column gap-3">
-        <div className="d-flex align-items-center justify-content-between gap-3">
-          <div className="text-secondary fw-medium">Sample ID</div>
-          <div className="text-dark fw-semibold text-end">{sampleId}</div>
-        </div>
-
-        <div className="d-flex flex-column gap-2">
-          <label className="smplfy-form-label form-label mb-0" htmlFor="sample-approval-comment">
-            Comment <span className="text-danger">*</span>
-          </label>
-          <input
-            id="sample-approval-comment"
-            className={joinClasses('smplfy-form-control', 'form-control', commentError ? 'is-invalid' : '')}
-            value={comment}
-            placeholder="Add a comment to respond"
-            onChange={(event) => {
-              setComment(event.target.value);
-              if (event.target.value.trim()) {
-                setCommentError('');
-              }
-            }}
-          />
-          {commentError ? <div className="smplfy-form-feedback invalid-feedback d-block">{commentError}</div> : null}
-        </div>
-
-        <div className="d-flex flex-column gap-2">
-          {sampleApprovalChecklist.map((item) => {
-            const isInvalid = Boolean(checklistError && !checklistValues[item.key]);
-
-            return (
-              <label className="smplfy-request-checklist-item d-flex align-items-center gap-2" key={item.key}>
-                <Checkbox
-                  checked={checklistValues[item.key]}
-                  invalid={isInvalid}
-                  onChange={(nextChecked) => handleChecklistChange(item.key, nextChecked)}
-                />
-                <span>{item.label}</span>
-              </label>
-            );
-          })}
-          {checklistError ? (
-            <div className="smplfy-form-feedback invalid-feedback d-block">{checklistError}</div>
-          ) : null}
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
 export default function SampleDetailsPage({
   sampleId = 'IICT/2025-2026/1101',
   initialToast = null,
@@ -910,12 +768,24 @@ export default function SampleDetailsPage({
         onCancel={() => setRevokeModalOpen(false)}
         onConfirm={handleRevokeRequest}
       />
-      <SampleApprovalActionModal
-        open={approvalActionModalOpen}
-        sampleId={sampleId}
-        onCancel={() => setApprovalActionModalOpen(false)}
-        onSubmit={handleSubmitApprovalAction}
-      />
+      {approvalActionModalOpen ? (
+        <RequestDetailsModal
+          request={{
+            id: sampleId,
+            title: sampleId,
+            entityType: 'sample',
+            sourceState: sampleStatus,
+            targetState: 'Under Analysis',
+            requestedByName: 'Rushabh Hathi',
+            requestedOn: '13 June 2026, 13:54',
+            comments: 'Approve this sample ASAP',
+          }}
+          approvers={DETAILS_PAGE_APPROVERS}
+          respondedLabel="1/3 Responded"
+          onClose={() => setApprovalActionModalOpen(false)}
+          onSubmit={handleSubmitApprovalAction}
+        />
+      ) : null}
 
       <ToastNotification
         state={toastVisible ? 'default' : 'gone'}
