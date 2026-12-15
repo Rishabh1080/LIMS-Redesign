@@ -157,7 +157,8 @@ const ACTIVITY_TRAIL_SAMPLE_ITEMS = [
   },
   { label: 'Sample Created', time: '10:05 AM', date: '02/12/26', person: 'Renuka', tone: 'success' },
 ];
-// An item glares until it has been opened on this browser.
+// An item marked `glare: true` glares until it has been opened on this browser.
+// Only the Print config flow and anything added after it is marked; earlier items never glare.
 const SEEN_KEY = 'lims:design-handoff:seen';
 function readSeen() {
   try {
@@ -503,6 +504,7 @@ export default function DesignHandoffPage({
   const handoffItems = [
     {
       key: 'print-config-flow',
+      glare: true,
       label: 'Print config flow',
       type: 'Page',
       addedOn: '15/12/2026',
@@ -661,7 +663,7 @@ export default function DesignHandoffPage({
   const renderRow = (item) => (
     <tr
       key={item.key}
-      className={`smplfy-design-handoff-row${seenKeys.includes(item.key) ? '' : ' is-new'}`}
+      className={`smplfy-design-handoff-row${item.glare && !seenKeys.includes(item.key) ? ' is-new' : ''}`}
       tabIndex={0}
       role="button"
       onClick={() => openItem(item)}
