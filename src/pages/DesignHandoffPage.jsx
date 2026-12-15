@@ -157,11 +157,8 @@ const ACTIVITY_TRAIL_SAMPLE_ITEMS = [
   },
   { label: 'Sample Created', time: '10:05 AM', date: '02/12/26', person: 'Renuka', tone: 'success' },
 ];
-// An item glares until it has been opened on this browser. Only items added in
-// the last two weeks count as new, so a fresh laptop doesn't light up the
-// whole list.
+// An item glares until it has been opened on this browser.
 const SEEN_KEY = 'lims:design-handoff:seen';
-const NEW_WINDOW_DAYS = 14;
 function readSeen() {
   try {
     const stored = JSON.parse(window.localStorage.getItem(SEEN_KEY));
@@ -177,12 +174,6 @@ function writeSeen(keys) {
     // Storage unavailable: the glare returns on the next visit.
   }
 }
-function isRecent(addedOn) {
-  const added = parseDisplayDate(addedOn);
-  if (!added) return false;
-  return (Date.now() - added.getTime()) / 86400000 <= NEW_WINDOW_DAYS;
-}
-
 // Columns the listing can be sorted by.
 const HANDOFF_COLUMNS = [
   { key: 'label', label: 'Name', type: 'text' },
@@ -670,7 +661,7 @@ export default function DesignHandoffPage({
   const renderRow = (item) => (
     <tr
       key={item.key}
-      className={`smplfy-design-handoff-row${!seenKeys.includes(item.key) && isRecent(item.addedOn) ? ' is-new' : ''}`}
+      className={`smplfy-design-handoff-row${seenKeys.includes(item.key) ? '' : ' is-new'}`}
       tabIndex={0}
       role="button"
       onClick={() => openItem(item)}
