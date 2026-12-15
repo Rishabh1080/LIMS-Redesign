@@ -439,3 +439,37 @@
 .smplfy-design-handoff-table-deprecated tbody td {
   color: var(--smplfy-primitive-neutral-600, #6c737f);
 }
+
+/* A new item (not opened yet on this browser) has a glare sweeping across the
+   whole row, looping until it is opened. */
+.smplfy-design-handoff-row.is-new {
+  position: relative;
+}
+.smplfy-design-handoff-row.is-new::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    105deg,
+    transparent 40%,
+    color-mix(in srgb, var(--smplfy-primitive-blue-500) 22%, transparent) 50%,
+    transparent 60%
+  );
+  background-repeat: no-repeat;
+  background-size: 250% 100%;
+  background-position: 150% 0;
+  animation: smplfy-design-handoff-glare 2.6s ease-in-out infinite;
+}
+@keyframes smplfy-design-handoff-glare {
+  to {
+    background-position: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smplfy-design-handoff-row.is-new::after {
+    animation: none;
+    background-image: none;
+    background-color: color-mix(in srgb, var(--smplfy-primitive-blue-500) 8%, transparent);
+  }
+}

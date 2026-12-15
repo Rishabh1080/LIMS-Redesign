@@ -157,6 +157,32 @@ const ACTIVITY_TRAIL_SAMPLE_ITEMS = [
   },
   { label: 'Sample Created', time: '10:05 AM', date: '02/12/26', person: 'Renuka', tone: 'success' },
 ];
+// An item glares until it has been opened on this browser. Only items added in
+// the last two weeks count as new, so a fresh laptop doesn't light up the
+// whole list.
+const SEEN_KEY = 'lims:design-handoff:seen';
+const NEW_WINDOW_DAYS = 14;
+function readSeen() {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(SEEN_KEY));
+    return Array.isArray(stored) ? stored : [];
+  } catch {
+    return [];
+  }
+}
+function writeSeen(keys) {
+  try {
+    window.localStorage.setItem(SEEN_KEY, JSON.stringify(keys));
+  } catch {
+    // Storage unavailable: the glare returns on the next visit.
+  }
+}
+function isRecent(addedOn) {
+  const added = parseDisplayDate(addedOn);
+  if (!added) return false;
+  return (Date.now() - added.getTime()) / 86400000 <= NEW_WINDOW_DAYS;
+}
+
 // Columns the listing can be sorted by.
 const HANDOFF_COLUMNS = [
   { key: 'label', label: 'Name', type: 'text' },
@@ -481,6 +507,7 @@ export default function DesignHandoffPage({
   const [taskCooldownErrorModalOpen, setTaskCooldownErrorModalOpen] = useState(false);
   const [activityTrailOpen, setActivityTrailOpen] = useState(false);
   const [sortState, setSortState] = useState({ key: 'addedOn', direction: 'desc' });
+  const [seenKeys, setSeenKeys] = useState(readSeen);
 
   const handoffItems = [
     {
@@ -632,17 +659,25 @@ export default function DesignHandoffPage({
   const sortedHandoffItems = useMemo(() => sortItems(handoffItems), [sortState]);
   const sortedDeprecatedItems = useMemo(() => sortItems(deprecatedItems), [sortState]);
 
+  const openItem = (item) => {
+    if (!seenKeys.includes(item.key)) {
+      const next = [...seenKeys, item.key];
+      setSeenKeys(next);
+      writeSeen(next);
+    }
+    item.onClick?.();
+  };
   const renderRow = (item) => (
     <tr
       key={item.key}
-      className="smplfy-design-handoff-row"
+      className={`smplfy-design-handoff-row${!seenKeys.includes(item.key) && isRecent(item.addedOn) ? ' is-new' : ''}`}
       tabIndex={0}
       role="button"
-      onClick={item.onClick}
+      onClick={() => openItem(item)}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          item.onClick();
+          openItem(item);
         }
       }}
     >
