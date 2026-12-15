@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import AppChrome from '../components/AppChrome/AppChrome';
 import NavSelector from '../components/NavSelector/NavSelector';
 import PrimaryButton from '../components/PrimaryButton/PrimaryButton';
+import AcknowledgementReceiptButton from '../components/PrintConfigModal/AcknowledgementReceiptButton';
+import PrintSplitButton from '../components/PrintConfigModal/PrintSplitButton';
+import PrintFlowGuide from './designHandoffActivity/PrintFlowGuide';
 import SecondaryButton from '../components/SecondaryButton';
 import StatusPill from '../components/StatusPill';
 import { getInwardById } from '../data/inwardsDb';
@@ -23,7 +26,7 @@ import './product-details-page.scss';
  * No side rail here — the workflow actions live on the sample.
  */
 
-function DetailsHeader({ inward, onBack }) {
+function DetailsHeader({ inward, onBack, printDemo = false }) {
   const { date, time } = splitDateTime(inward.createdOn);
   const status = getStatusPresentation('sample', inward.status);
 
@@ -52,6 +55,12 @@ function DetailsHeader({ inward, onBack }) {
             </div>
           </div>
         </div>
+        {printDemo ? (
+          <div className="d-flex align-items-center gap-3 flex-wrap">
+            <AcknowledgementReceiptButton documentId={inward.id} />
+            <PrintSplitButton documentId={inward.id} />
+          </div>
+        ) : null}
       </div>
     </section>
   );
@@ -129,6 +138,7 @@ function InwardProductCard({ product, index, onGoToSample }) {
 export default function InwardDetailsPage({
   inwardId,
   inward: inwardProp = null,
+  printDemo = false,
   onNavigate,
   onBack,
   onGoToSample,
@@ -216,10 +226,12 @@ export default function InwardDetailsPage({
 
   return (
     <AppChrome
-      activeNav="all-products"
+      activeNav={printDemo ? 'design-handoff' : 'all-products'}
       onNavigate={onNavigate}
       breadcrumbs={[
-        { key: 'all-products', label: 'All inwards', onClick: onBack },
+        printDemo
+          ? { key: 'design-handoff', label: 'Design Handoff', onClick: onBack }
+          : { key: 'all-products', label: 'All inwards', onClick: onBack },
         { key: inward.id, label: inward.id, current: true },
       ]}
       sidebarCollapsed={sidebarCollapsed}
@@ -227,30 +239,38 @@ export default function InwardDetailsPage({
       sidebarBadgeCounts={sidebarBadgeCounts}
       pageHeader={(
         <>
-          <DetailsHeader inward={inward} onBack={onBack} />
+          <DetailsHeader inward={inward} onBack={onBack} printDemo={printDemo} />
           {/* Lives in the page header slot rather than inside the scroll area:
               `main` is a flex item capped by min-vh-100, so a sticky child can
               only travel one viewport before scrolling away. */}
-          <SectionNav
-            sections={sections}
-            activeId={activeSectionId}
-            onSelect={handleSelectSection}
-          />
+          {printDemo ? null : (
+            <SectionNav
+              sections={sections}
+              activeId={activeSectionId}
+              onSelect={handleSelectSection}
+            />
+          )}
         </>
       )}
     >
       <main className="smplfy-sample-details-page smplfy-product-details-page bg-body-tertiary p-4 min-vh-100">
         {/* Single column: no action rail on the inward. */}
         <div className="smplfy-inward-details-stack">
-          <InwardDetailsCard inward={inward} />
-          {inward.products.map((product, index) => (
-            <InwardProductCard
-              key={product.id}
-              product={product}
-              index={index}
-              onGoToSample={onGoToSample}
-            />
-          ))}
+          {printDemo ? (
+            <PrintFlowGuide />
+          ) : (
+            <>
+              <InwardDetailsCard inward={inward} />
+              {inward.products.map((product, index) => (
+                <InwardProductCard
+                  key={product.id}
+                  product={product}
+                  index={index}
+                  onGoToSample={onGoToSample}
+                />
+              ))}
+            </>
+          )}
         </div>
       </main>
     </AppChrome>

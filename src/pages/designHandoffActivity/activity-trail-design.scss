@@ -5,10 +5,6 @@
   /* Bootstrap subtracts a margin this modal doesn't have, which sat it high. */
   min-height: 100%;
 }
-/* The shared subtitle carries 8px of left padding; the title matches it. */
-.smplfy-trail2-dialog .modal-title {
-  padding-left: var(--smplfy-button-space-2);
-}
 
 .smplfy-trail2 {
   --bs-border-color: var(--smplfy-modal-divider);

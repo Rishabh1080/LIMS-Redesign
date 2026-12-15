@@ -5,7 +5,7 @@ import LoadingAnimation from '../components/LoadingAnimation/LoadingAnimation';
 import MoreActionButton from '../components/MoreActionButton';
 import ReportSelector from '../components/ReportSelector';
 import SecondaryButton from '../components/SecondaryButton';
-import SplitSecondaryButton from '../components/SplitSecondaryButton';
+import PrintSplitButton from '../components/PrintConfigModal/PrintSplitButton';
 import VersionSelector from '../components/VersionSelector/VersionSelector';
 import './finalised-report-page.scss';
 
@@ -42,7 +42,7 @@ function PageHeader({ reportId, version, loading, onBack, onVersionChange }) {
       </div>
 
       <div className="d-flex align-items-center gap-3 flex-wrap">
-        <SplitSecondaryButton label="Print" leftIcon="file-text" />
+        <PrintSplitButton documentId={reportId} />
         <SecondaryButton leftIcon="edit">
           Edit Parameters
         </SecondaryButton>

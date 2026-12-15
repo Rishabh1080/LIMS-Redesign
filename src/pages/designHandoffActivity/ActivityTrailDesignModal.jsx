@@ -284,7 +284,7 @@ export default function ActivityTrailDesignModal({ items, initialIndex = 0, enti
       cardClassName="smplfy-trail2-dialog"
       onClose={onClose}
     >
-      <div className="smplfy-trail2 border-top">
+      <div className="smplfy-trail2">
         <nav className="smplfy-trail2-list border-end" aria-label="Activity events">
           {groups.map((group) => (
             <div key={group.date} className="smplfy-trail2-day">

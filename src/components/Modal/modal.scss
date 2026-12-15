@@ -79,11 +79,16 @@
   min-width: var(--smplfy-button-space-0);
 }
 
+.smplfy-modal .smplfy-modal-title-stack:has(.smplfy-modal-subtitle) .modal-title {
+  /* A title with a subtitle shares the subtitle's inset, so both start at the same edge. */
+  padding-left: var(--smplfy-button-space-2);
+}
+
 .smplfy-modal .smplfy-modal-subtitle {
   width: 100%;
   max-width: 100%;
   margin-top: 4px;
-  padding-left: 8px;
+  padding-left: var(--smplfy-button-space-2);
   overflow: hidden;
   color: var(--smplfy-primitive-neutral-700);
   font-size: 14px;

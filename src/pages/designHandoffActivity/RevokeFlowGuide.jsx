@@ -6,7 +6,7 @@ import './revoke-flow-guide.scss';
 // A button as it appears on the page, shown inline in an instruction. It is
 // only a picture of the button, so it can't be clicked or tabbed to.
 // Screen readers get the button's name as plain text instead.
-function ButtonSample({ label, children }) {
+export function ButtonSample({ label, children }) {
   return (
     <>
       <span className="smplfy-revoke-guide-sample" aria-hidden="true">{children}</span>

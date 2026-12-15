@@ -65,7 +65,7 @@ import TestRequestsHomePage from './pages/TestRequestsHomePage';
 import TestRequestsListingPage from './pages/TestRequestsListingPage';
 import TrDetailsPage from './pages/TrDetailsPage';
 import { allSamplesDb } from './data/samplesDb';
-import { getInwardBySampleId } from './data/inwardsDb';
+import { allInwardsDb, getInwardBySampleId } from './data/inwardsDb';
 import { initialInstrumentServices, isBreakdownServiceType } from './data/instrumentServices';
 import {
   createAnalyticsSessionId,
@@ -476,6 +476,12 @@ export default function App() {
     });
   };
 
+  // Design Handoff "Print config flow": a real Inward Details page with the
+  // print menu in its header and a card of instructions.
+  const openPrintFlowDemo = () => {
+    setInwardDetailsState({ inward: allInwardsDb[0], sourcePage: 'design-handoff', printDemo: true });
+    setActivePage('inward-details');
+  };
   const openInwardDetails = (inward, sourcePage = 'all-products') => {
     setInwardDetailsState({ inward, sourcePage });
     setActivePage('inward-details');
@@ -1755,6 +1761,7 @@ export default function App() {
         onNavigate={handleNavigate}
         onNewSample={openNewSample}
         onOpenRevokeFlow={openRevokeFlowDemo}
+        onOpenPrintFlow={openPrintFlowDemo}
         sidebarCollapsed={sidebarCollapsed}
         onSidebarCollapsedChange={setSidebarCollapsed}
         sidebarBadgeCounts={{ 'requests-for-me': requestsForMeSidebarBadgeCount }}
@@ -2037,6 +2044,7 @@ export default function App() {
     return (
       <InwardDetailsPage
         inward={inwardDetailsState.inward}
+        printDemo={Boolean(inwardDetailsState.printDemo)}
         onNavigate={handleNavigate}
         onBack={() => setActivePage(inwardDetailsState.sourcePage ?? 'all-products')}
         onGoToSample={(product) => openInwardSample(product, 'inward-details')}

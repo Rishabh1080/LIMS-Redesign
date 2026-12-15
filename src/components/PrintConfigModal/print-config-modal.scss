@@ -1,0 +1,195 @@
+/* Print dialog: preview on the left, settings on the right. */
+.smplfy-modal > .modal-dialog.smplfy-print-dialog {
+  --smplfy-modal-custom-width: 1120px;
+  min-height: 100%;
+}
+.smplfy-print-dialog .modal-body {
+  overflow: hidden;
+}
+.smplfy-print-config {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26rem;
+  grid-template-rows: minmax(0, 1fr);
+  height: min(42rem, calc(var(--smplfy-modal-max-block-size) - 12rem));
+}
+
+/* ---- Settings -------------------------------------------------------------- */
+.smplfy-print-config-settings {
+  --bs-border-color: var(--smplfy-modal-divider);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+.smplfy-print-config-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--smplfy-button-space-3);
+  padding: var(--smplfy-button-space-4) var(--smplfy-modal-body-padding);
+}
+.smplfy-print-config-section + .smplfy-print-config-section {
+  border-top: 1px solid var(--smplfy-modal-divider);
+}
+.smplfy-print-config-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--smplfy-button-space-3) var(--smplfy-button-space-4);
+  align-items: start;
+}
+.smplfy-print-config-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--smplfy-button-space-3);
+}
+.smplfy-print-config-heading {
+  margin: 0;
+  font-size: var(--smplfy-table-cell-font-size);
+  line-height: var(--smplfy-table-cell-line-height);
+  font-weight: 600;
+}
+.smplfy-print-config-check {
+  color: var(--smplfy-primitive-neutral-800);
+  font-size: var(--smplfy-nav-link-font-size);
+  line-height: var(--smplfy-nav-link-line-height);
+}
+
+/* ---- Preview --------------------------------------------------------------- */
+.smplfy-print-config-preview {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--smplfy-modal-body-padding);
+  background: var(--smplfy-primitive-neutral-300);
+}
+.smplfy-print-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--smplfy-button-space-2);
+  height: 100%;
+  min-height: 0;
+}
+.smplfy-print-sheet {
+  --sheet-ratio: 0.707;
+  --sheet-scale: 1;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-width: 100%;
+  aspect-ratio: var(--sheet-ratio);
+  height: auto;
+  max-height: 100%;
+  container-type: size;
+  overflow: hidden;
+  background: var(--smplfy-primitive-neutral-100);
+  box-shadow: var(--smplfy-modal-shadow);
+  color: var(--smplfy-primitive-neutral-800);
+}
+.smplfy-print-page {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+  font-size: calc(1.5cqw * var(--sheet-scale));
+  line-height: 1.4;
+}
+.smplfy-print-letterhead {
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+  padding: 1em 0 0.8em;
+  border-bottom: 0.15em solid var(--smplfy-primitive-red-400);
+}
+.smplfy-print-logo {
+  width: 3em;
+  height: 3em;
+  background:
+    linear-gradient(135deg, var(--smplfy-primitive-red-500) 50%, var(--smplfy-primitive-blue-500) 50%);
+}
+.smplfy-print-title {
+  margin: 1.4em 0 1em;
+  font-size: 1.15em;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+}
+.smplfy-print-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6em 2em;
+  margin: 0 0 1.2em;
+}
+.smplfy-print-fields > div {
+  display: flex;
+  gap: 0.5em;
+}
+.smplfy-print-fields dt {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.smplfy-print-fields dd {
+  margin: 0;
+}
+.smplfy-print-note {
+  margin: 0 0 0.8em;
+}
+.smplfy-print-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.smplfy-print-table th,
+.smplfy-print-table td {
+  padding: 0.35em 0.5em;
+  border: 1px solid var(--smplfy-primitive-neutral-800);
+  text-align: left;
+}
+.smplfy-print-table th {
+  font-weight: 600;
+}
+.smplfy-print-signature {
+  margin-top: 4em;
+  text-align: right;
+}
+.smplfy-print-signature span {
+  display: inline-block;
+  min-width: 14em;
+  padding-top: 0.4em;
+  border-top: 1px solid var(--smplfy-primitive-neutral-800);
+  text-align: center;
+}
+.smplfy-print-footer {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0.8em 4cqw;
+  color: var(--smplfy-primitive-neutral-600);
+  font-size: calc(1.1cqw * var(--sheet-scale));
+}
+.smplfy-print-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(28, 33, 38, 0.1);
+  font-size: 12cqw;
+  font-weight: 700;
+  pointer-events: none;
+  transform: rotate(-35deg);
+  white-space: nowrap;
+}
+.smplfy-print-caption {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--smplfy-semantic-color-text-muted);
+  font-size: var(--smplfy-table-head-font-size);
+}
+
+@media (max-width: 767.98px) {
+  .smplfy-print-config {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 16rem minmax(0, 1fr);
+    height: auto;
+  }
+}

@@ -4,16 +4,11 @@
   grid-template-columns: 300px minmax(0, 1fr);
   height: min(620px, calc(100vh - 220px));
   min-height: 360px;
-  border-top: 1px solid var(--smplfy-primitive-neutral-300);
 }
 
 /* Wide enough for the event list and its detail side by side. */
 .smplfy-modal > .modal-dialog.smplfy-trail-dialog {
   --smplfy-modal-custom-width: 1280px;
-}
-/* Title lines up with the subtitle underneath it. */
-.smplfy-trail-dialog .modal-title {
-  padding-left: 8px;
 }
 
 /* ---- Event list ------------------------------------------------------------ */

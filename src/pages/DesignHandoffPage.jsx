@@ -471,6 +471,7 @@ export default function DesignHandoffPage({
   onNavigate,
   onNewSample,
   onOpenRevokeFlow,
+  onOpenPrintFlow,
   sidebarCollapsed,
   onSidebarCollapsedChange,
   sidebarBadgeCounts,
@@ -482,6 +483,13 @@ export default function DesignHandoffPage({
   const [sortState, setSortState] = useState({ key: 'addedOn', direction: 'desc' });
 
   const handoffItems = [
+    {
+      key: 'print-config-flow',
+      label: 'Print config flow',
+      type: 'Page',
+      addedOn: '15/12/2026',
+      onClick: () => onOpenPrintFlow?.(),
+    },
     {
       key: 'request-revoke-flow',
       label: 'Request revoke flow',
