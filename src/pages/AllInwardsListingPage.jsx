@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import AppChrome from '../components/AppChrome/AppChrome';
 import AppIcon from '../components/AppIcon';
 import { FormElement } from '../components/FormControls';
+import MultiSelectDropdown from '../components/MultiSelectDropdown';
 import NavSelector from '../components/NavSelector/NavSelector';
 import PrimaryButton from '../components/PrimaryButton/PrimaryButton';
 import SecondaryButton from '../components/SecondaryButton';
@@ -35,30 +36,18 @@ const quickFilterOptions = [
 ];
 
 const emptyFilters = {
-  status: '',
-  category: '',
   representativeName: '',
   customerReference: '',
   receivedDate: '',
 };
 
 const uniqueSorted = (values) => [...new Set(values)].sort();
+// Status and Category sit beside the quick filters as pills and take several values each.
+const statusOptions = uniqueSorted(inwards.map((inward) => inward.status));
+const categoryOptions = uniqueSorted(inwards.flatMap((inward) => inward.categories));
+const emptyPillFilters = { status: [], category: [] };
 
 const filterConfig = [
-  {
-    key: 'status',
-    label: 'Status',
-    type: 'dropdown',
-    placeholder: 'Select status',
-    options: uniqueSorted(inwards.map((inward) => inward.status)),
-  },
-  {
-    key: 'category',
-    label: 'Category',
-    type: 'dropdown',
-    placeholder: 'Select category',
-    options: uniqueSorted(inwards.flatMap((inward) => inward.categories)),
-  },
   {
     key: 'representativeName',
     label: 'Customer Representative',
@@ -104,10 +93,10 @@ function matchesQuickFilter(inward, filterKey) {
   return received >= earliest && received <= today;
 }
 
-function matchesFilters(inward, filters) {
-  // An inward matches a category when any of its products carries it.
-  if (filters.category && !inward.categories.includes(filters.category)) return false;
-  if (filters.status && inward.status !== filters.status) return false;
+function matchesFilters(inward, filters, pills) {
+  // An inward matches a category when any of its products carries one of the picked ones.
+  if (pills.category.length && !pills.category.some((category) => inward.categories.includes(category))) return false;
+  if (pills.status.length && !pills.status.includes(inward.status)) return false;
   if (filters.receivedDate && inward.receivedDate !== filters.receivedDate) return false;
 
   return ['representativeName', 'customerReference'].every((key) => {
@@ -211,7 +200,7 @@ function ListingSearch({ searchValue, onSearchChange, onOpenFilters, activeFilte
 
 function ListingQuickFilters({ activeFilter, counts, onFilterChange }) {
   return (
-    <div className="smplfy-all-samples-quick-filters nav nav-pills p-1 bg-white border rounded d-inline-flex align-items-center flex-wrap gap-1 mb-3">
+    <div className="smplfy-all-samples-quick-filters nav nav-pills p-1 bg-white border rounded d-inline-flex align-items-center flex-wrap gap-1">
       {quickFilterOptions.map((option) => (
         <NavSelector
           key={option.key}
@@ -314,6 +303,7 @@ export default function AllInwardsListingPage({
   const [searchValue, setSearchValue] = useState('');
   const [quickFilter, setQuickFilter] = useState('all');
   const [appliedFilters, setAppliedFilters] = useState(emptyFilters);
+  const [pillFilters, setPillFilters] = useState(emptyPillFilters);
   const [draftFilters, setDraftFilters] = useState(emptyFilters);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -321,9 +311,9 @@ export default function AllInwardsListingPage({
 
   const searchedInwards = useMemo(
     () => inwards.filter(
-      (inward) => matchesSearch(inward, normalizedQuery) && matchesFilters(inward, appliedFilters),
+      (inward) => matchesSearch(inward, normalizedQuery) && matchesFilters(inward, appliedFilters, pillFilters),
     ),
-    [normalizedQuery, appliedFilters],
+    [normalizedQuery, appliedFilters, pillFilters],
   );
 
   // Each pill reports how many rows it would show under the current search and
@@ -379,11 +369,29 @@ export default function AllInwardsListingPage({
       <main className="smplfy-all-samples-page bg-body-tertiary flex-grow-1">
         <div className="container-fluid px-4">
           <div className="w-100 pb-4">
-            <ListingQuickFilters
-              activeFilter={quickFilter}
-              counts={quickFilterCounts}
-              onFilterChange={setQuickFilter}
-            />
+            <div className="d-flex align-items-stretch flex-wrap gap-3 mb-3">
+              <ListingQuickFilters
+                activeFilter={quickFilter}
+                counts={quickFilterCounts}
+                onFilterChange={setQuickFilter}
+              />
+              <div className="d-flex align-items-stretch flex-wrap gap-3" role="group" aria-label="Filters">
+                <MultiSelectDropdown
+                  display="pill"
+                  label="Status"
+                  options={statusOptions}
+                  value={pillFilters.status}
+                  onChange={(status) => setPillFilters((current) => ({ ...current, status }))}
+                />
+                <MultiSelectDropdown
+                  display="pill"
+                  label="Category"
+                  options={categoryOptions}
+                  value={pillFilters.category}
+                  onChange={(category) => setPillFilters((current) => ({ ...current, category }))}
+                />
+              </div>
+            </div>
 
             <ActiveFilterPills
               appliedFilters={appliedFilters}

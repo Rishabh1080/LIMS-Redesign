@@ -71,3 +71,132 @@
 .smplfy-multiselect-chip-remove:hover {
   color: var(--smplfy-primitive-blue-700);
 }
+
+/* The list shows whole rows only: six of them, then it scrolls. */
+.smplfy-multiselect-menu.card .list-group.smplfy-multiselect-list {
+  max-height: calc(var(--smplfy-semantic-size-control-height-medium) * 6 + 2 * var(--smplfy-button-gap));
+}
+.smplfy-multiselect-option {
+  min-height: var(--smplfy-semantic-size-control-height-medium);
+}
+
+/* display="pill": a filter button. It is a rectangle like the quick-filter
+   switcher beside it and stretches to the same height; only the border tells
+   the states apart: dashed while nothing is selected, solid once it is. */
+.smplfy-filter-pill {
+  /* The empty state's dashed outline is an SVG rectangle (see
+     .smplfy-filter-pill-outline): a CSS dashed border can't set the dash
+     length or gap, and gradients get cut off at the rounded corners. */
+  --pill-line: var(--smplfy-primitive-neutral-400);
+  --pill-dash: 6;
+  --pill-gap: 3;
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid transparent;
+  border-radius: var(--bs-border-radius);
+  background-color: transparent;
+  color: var(--smplfy-semantic-color-text-muted);
+  font-size: var(--smplfy-nav-link-font-size);
+  font-weight: var(--smplfy-nav-link-font-weight);
+  letter-spacing: var(--smplfy-nav-link-letter-spacing);
+  line-height: var(--smplfy-nav-link-line-height);
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.smplfy-filter-pill-outline {
+  position: absolute;
+  /* Centred on the 1px border, so the dashes sit where the border would. */
+  inset: -0.5px;
+  width: calc(100% + 1px);
+  height: calc(100% + 1px);
+  overflow: visible;
+  pointer-events: none;
+}
+.smplfy-filter-pill-outline rect {
+  fill: none;
+  stroke: var(--pill-line);
+  stroke-width: 1;
+  stroke-dasharray: var(--pill-dash) var(--pill-gap);
+  rx: calc(var(--bs-border-radius) - 0.5px);
+  ry: calc(var(--bs-border-radius) - 0.5px);
+}
+.smplfy-filter-pill:hover {
+  --pill-line: var(--smplfy-primitive-neutral-500);
+  color: var(--smplfy-semantic-color-text-default);
+}
+/* A value is selected: a solid outline and a white fill, no dashes. */
+.smplfy-filter-pill.is-active {
+  border-color: var(--pill-line);
+  background-color: var(--smplfy-primitive-neutral-100);
+}
+.smplfy-filter-pill.is-active:hover {
+  background-color: var(--smplfy-primitive-neutral-200);
+}
+.smplfy-filter-pill.is-open,
+.smplfy-filter-pill.is-open:hover {
+  border-color: var(--smplfy-primitive-blue-500);
+}
+.smplfy-filter-pill-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--smplfy-button-space-2);
+  min-width: 0;
+  padding: 0 var(--smplfy-nav-link-padding-x);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+}
+.smplfy-filter-pill-trigger:focus-visible {
+  outline: 0;
+  box-shadow: var(--smplfy-list-group-item-focus-ring);
+}
+.smplfy-filter-pill.is-active .smplfy-filter-pill-trigger {
+  padding-right: var(--smplfy-button-space-2);
+}
+.smplfy-filter-pill-label {
+  color: inherit;
+  font-weight: 400;
+}
+.smplfy-filter-pill-value {
+  max-width: 9rem;
+  overflow: hidden;
+  color: var(--smplfy-semantic-color-text-default);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+/* The rest of the selection, as a count; hover the button for the full list. */
+.smplfy-filter-pill-more {
+  padding: 0 var(--smplfy-button-space-2);
+  border-radius: var(--smplfy-button-space-1);
+  background: var(--smplfy-primitive-neutral-300);
+  color: var(--smplfy-semantic-color-text-default);
+  font-size: var(--smplfy-field-label-font-size);
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+.smplfy-filter-pill-clear {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: var(--smplfy-button-space-2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--smplfy-button-space-1);
+  background: transparent;
+  color: var(--smplfy-semantic-color-text-muted);
+}
+.smplfy-filter-pill-clear:hover {
+  background: var(--smplfy-primitive-neutral-300);
+  color: var(--smplfy-semantic-color-text-default);
+}
+.smplfy-filter-pill-clear:focus-visible {
+  outline: 0;
+  box-shadow: var(--smplfy-list-group-item-focus-ring);
+}

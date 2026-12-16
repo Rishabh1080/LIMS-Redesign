@@ -11,12 +11,15 @@ const MAX_VISIBLE_CHIPS = 2;
 //
 // display="count" (default): the trigger reads "Placeholder" / the value / "N selected".
 // display="chips": the trigger shows the first selections as removable chips + "+N more".
+// display="pill": a filter pill. Dashed and showing only `label` while nothing is selected;
+// solid with the first value, a "+N" for the rest and a clear button once something is.
 export default function MultiSelectDropdown({
   value = [],
   options = [],
   placeholder = 'Select',
   ariaLabel,
   display = 'count',
+  label: pillLabel,
   id,
   onChange,
 }) {
@@ -27,6 +30,9 @@ export default function MultiSelectDropdown({
   const [query, setQuery] = useState('');
   const [menuStyle, setMenuStyle] = useState({});
   const [selected, setSelected] = useState(value);
+  // The parent may change the selection (clear all, reset): follow it.
+  const valueKey = value.join('\u0000');
+  useEffect(() => { setSelected(value); }, [valueKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = query.trim()
     ? options.filter((option) => option.toLowerCase().includes(query.trim().toLowerCase()))
@@ -92,7 +98,98 @@ export default function MultiSelectDropdown({
   const clearAll = () => commit([]);
 
   const showChips = display === 'chips' && selected.length > 0;
+  const isPill = display === 'pill';
+  const menu = open ? createPortal(
+    <div
+      ref={menuRef}
+      className="smplfy-rich-dropdown-menu smplfy-card card position-fixed shadow smplfy-multiselect-menu"
+      style={menuStyle}
+      role="listbox"
+      aria-multiselectable="true"
+    >
+      <div className="smplfy-rich-dropdown-search">
+        <div className="input-group">
+          <span className="input-group-text" aria-hidden="true">
+            <AppIcon name="search" size={16} />
+          </span>
+          <input
+            ref={searchRef}
+            type="search"
+            className="smplfy-form-control form-control"
+            placeholder="Search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onClick={(event) => event.stopPropagation()}
+          />
+        </div>
+      </div>
 
+      <div className="smplfy-multiselect-actions d-flex align-items-center justify-content-between">
+        <button type="button" className="btn btn-link p-0 text-decoration-none" onClick={selectAll} disabled={allFilteredSelected}>
+          Select all
+        </button>
+        <button type="button" className="btn btn-link p-0 text-decoration-none text-secondary" onClick={clearAll} disabled={!selected.length}>
+          Clear all
+        </button>
+      </div>
+
+      <div className="list-group list-group-flush overflow-auto smplfy-multiselect-list">
+        {filtered.length ? filtered.map((option) => (
+          <label key={option} className="smplfy-multiselect-option list-group-item d-flex align-items-center gap-2">
+            <Checkbox checked={selected.includes(option)} aria-label={option} onChange={() => toggle(option)} />
+            <span>{option}</span>
+          </label>
+        )) : (
+          <div className="smplfy-rich-dropdown-empty text-secondary" role="status">No results found</div>
+        )}
+      </div>
+    </div>,
+    document.body,
+  ) : null;
+  if (isPill) {
+    const extra = selected.length - 1;
+    return (
+      <div
+        ref={rootRef}
+        className={`smplfy-filter-pill${selected.length ? ' is-active' : ''}${open ? ' is-open' : ''}`}
+      >
+        {selected.length || open ? null : (
+          <svg className="smplfy-filter-pill-outline" aria-hidden="true" focusable="false">
+            <rect width="100%" height="100%" rx="5.5" ry="5.5" />
+          </svg>
+        )}
+        <button
+          id={id}
+          type="button"
+          className="smplfy-filter-pill-trigger"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={ariaLabel ?? pillLabel}
+          title={selected.length > 1 ? selected.join(', ') : undefined}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <span className="smplfy-filter-pill-label">{selected.length ? `${pillLabel}:` : pillLabel}</span>
+          {selected.length ? (
+            <>
+              <span className="smplfy-filter-pill-value">{selected[0]}</span>
+              {extra > 0 ? <span className="smplfy-filter-pill-more">{`+${extra}`}</span> : null}
+            </>
+          ) : null}
+        </button>
+        {selected.length ? (
+          <button
+            type="button"
+            className="smplfy-filter-pill-clear"
+            aria-label={`Clear ${pillLabel}`}
+            onClick={clearAll}
+          >
+            <AppIcon name="close" size={14} stroke={2} />
+          </button>
+        ) : null}
+        {menu}
+      </div>
+    );
+  }
   return (
     <div
       ref={rootRef}
@@ -141,53 +238,7 @@ export default function MultiSelectDropdown({
         </span>
       </button>
 
-      {open ? createPortal(
-        <div
-          ref={menuRef}
-          className="smplfy-rich-dropdown-menu smplfy-card card position-fixed shadow smplfy-multiselect-menu"
-          style={menuStyle}
-          role="listbox"
-          aria-multiselectable="true"
-        >
-          <div className="smplfy-rich-dropdown-search">
-            <div className="input-group">
-              <span className="input-group-text" aria-hidden="true">
-                <AppIcon name="search" size={16} />
-              </span>
-              <input
-                ref={searchRef}
-                type="search"
-                className="smplfy-form-control form-control"
-                placeholder="Search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                onClick={(event) => event.stopPropagation()}
-              />
-            </div>
-          </div>
-
-          <div className="smplfy-multiselect-actions d-flex align-items-center justify-content-between">
-            <button type="button" className="btn btn-link p-0 text-decoration-none" onClick={selectAll} disabled={allFilteredSelected}>
-              Select all
-            </button>
-            <button type="button" className="btn btn-link p-0 text-decoration-none text-secondary" onClick={clearAll} disabled={!selected.length}>
-              Clear all
-            </button>
-          </div>
-
-          <div className="list-group list-group-flush overflow-auto smplfy-multiselect-list">
-            {filtered.length ? filtered.map((option) => (
-              <label key={option} className="smplfy-multiselect-option list-group-item d-flex align-items-center gap-2">
-                <Checkbox checked={selected.includes(option)} aria-label={option} onChange={() => toggle(option)} />
-                <span>{option}</span>
-              </label>
-            )) : (
-              <div className="smplfy-rich-dropdown-empty text-secondary" role="status">No results found</div>
-            )}
-          </div>
-        </div>,
-        document.body,
-      ) : null}
+      {menu}
     </div>
   );
 }

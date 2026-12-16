@@ -21,17 +21,17 @@ const navigationSections = [
   {
     title: 'HOME',
     items: [
+      { label: 'Design Handoff', icon: 'file-description', key: 'design-handoff' },
       { label: 'Dashboard', icon: 'home', key: 'dashboard' },
     ],
   },
   {
     title: 'LIMS',
     items: [
-      { label: 'Requests for me', icon: 'requests-for-me', key: 'requests-for-me', badgeKey: 'requests-for-me' },
-      { label: 'Test Requests', icon: 'test-requests', key: 'test-requests-home', badgeKey: 'test-requests-home' },
       { label: 'All inwards', icon: 'materials', key: 'all-products' },
       { label: 'All samples', icon: 'workspace', key: 'all-samples-table' },
-      { label: 'Design Handoff', icon: 'file-description', key: 'design-handoff' },
+      { label: 'Requests for me', icon: 'requests-for-me', key: 'requests-for-me', badgeKey: 'requests-for-me' },
+      { label: 'Test Requests', icon: 'test-requests', key: 'test-requests-home', badgeKey: 'test-requests-home' },
     ],
   },
   {
