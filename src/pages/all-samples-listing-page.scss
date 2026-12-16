@@ -164,23 +164,60 @@
 
 .smplfy-all-samples-page ~ .offcanvas-backdrop.offcanvas-backdrop {
   background: rgba(2, 21, 39, 0.38);
-  opacity: 1;
   z-index: 1040;
+}
+/* Only fully opaque while open: the All inwards drawer keeps its backdrop mounted. */
+.smplfy-all-samples-page ~ .offcanvas-backdrop.offcanvas-backdrop.show {
+  opacity: 1;
+}
+.smplfy-all-samples-page ~ .offcanvas-backdrop.offcanvas-backdrop:not(.show) {
+  opacity: 0;
 }
 
 .smplfy-all-samples-offcanvas.offcanvas {
   --bs-offcanvas-width: 376px;
   --bs-offcanvas-bg: var(--smplfy-primitive-neutral-100);
+  /* Same easing as the sidebar, but quicker. Plain transitions (not keyframes)
+     so a click mid-slide reverses from wherever the panel is. */
+  --smplfy-drawer-duration: 160ms;
+  --smplfy-drawer-ease: cubic-bezier(0.2, 0, 0, 1);
 
   padding: 0;
+  z-index: 1045;
+  /* Closed: Bootstrap parks it off-screen; it also stops being visible once
+     the slide-out ends, so it can't be tabbed to. */
+  box-shadow: none;
+  visibility: hidden;
+  transition:
+    transform var(--smplfy-drawer-duration) var(--smplfy-drawer-ease),
+    box-shadow var(--smplfy-drawer-duration) var(--smplfy-drawer-ease),
+    visibility 0s linear var(--smplfy-drawer-duration);
+}
+.smplfy-all-samples-offcanvas.offcanvas.show {
   box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
   visibility: visible;
-  z-index: 1045;
+  transition-delay: 0s;
+}
+.offcanvas-backdrop.smplfy-drawer-backdrop {
+  pointer-events: none;
+  transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+.offcanvas-backdrop.smplfy-drawer-backdrop.show {
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .smplfy-all-samples-offcanvas.offcanvas,
+  .offcanvas-backdrop.smplfy-drawer-backdrop {
+    transition-duration: 0s;
+  }
 }
 
 .smplfy-all-samples-offcanvas.offcanvas .offcanvas-header {
-  min-height: 40px;
-  padding: 24px 24px 20px;
+  /* Same height as the app header, so their bottom borders line up. */
+  box-sizing: border-box;
+  height: 64px;
+  min-height: 64px;
+  padding: 0 24px;
 }
 
 .smplfy-all-samples-offcanvas.offcanvas .offcanvas-title {

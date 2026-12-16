@@ -2,15 +2,16 @@ import { useMemo, useState } from 'react';
 import AppChrome from '../components/AppChrome/AppChrome';
 import AppIcon from '../components/AppIcon';
 import { FormElement } from '../components/FormControls';
+import DateFilterPill from '../components/DatePicker/DateFilterPill';
+import { ALL_TIME, resolveRange } from '../components/DatePicker/dateRange';
+import { isBetween, parseDayMonthYear } from '../components/DatePicker/dateUtils';
 import MultiSelectDropdown from '../components/MultiSelectDropdown';
-import NavSelector from '../components/NavSelector/NavSelector';
 import PrimaryButton from '../components/PrimaryButton/PrimaryButton';
 import SecondaryButton from '../components/SecondaryButton';
 import SampleCard from '../components/SampleCard/SampleCard';
 import {
   allInwardsDb,
   getInwardParameters,
-  parseDisplayDate,
   toParameterCircles,
 } from '../data/inwardsDb';
 import '../styles.scss';
@@ -27,13 +28,6 @@ import './all-samples-listing-page.scss';
  */
 
 const inwards = allInwardsDb;
-
-const quickFilterOptions = [
-  { key: 'all', label: 'All', days: null, countLabel: 'total inwards' },
-  { key: 'today', label: 'Today', days: 0, countLabel: 'inwards received today' },
-  { key: 'last-7', label: 'Last 7 days', days: 7, countLabel: 'inwards in the last 7 days' },
-  { key: 'last-30', label: 'Last 30 days', days: 30, countLabel: 'inwards in the last 30 days' },
-];
 
 const emptyFilters = {
   representativeName: '',
@@ -68,32 +62,11 @@ const filterConfig = [
   },
 ];
 
-function getQuickFilterOption(filterKey) {
-  return quickFilterOptions.find((option) => option.key === filterKey) ?? quickFilterOptions[0];
-}
-
-// Midnight today, so "Today" means the calendar day rather than the last 24 hours.
-function startOfToday() {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
-
-function matchesQuickFilter(inward, filterKey) {
-  const option = getQuickFilterOption(filterKey);
-  if (option.days === null) return true;
-
-  const received = parseDisplayDate(inward.receivedDate);
-  if (!received) return false;
-
-  const today = startOfToday();
-  const earliest = new Date(today);
-  earliest.setDate(earliest.getDate() - option.days);
-
-  return received >= earliest && received <= today;
-}
-
-function matchesFilters(inward, filters, pills) {
+function matchesFilters(inward, filters, pills, created) {
+  if (created) {
+    const createdDay = parseDayMonthYear(inward.createdOn);
+    if (!createdDay || !isBetween(createdDay, created.from, created.to)) return false;
+  }
   // An inward matches a category when any of its products carries one of the picked ones.
   if (pills.category.length && !pills.category.some((category) => inward.categories.includes(category))) return false;
   if (pills.status.length && !pills.status.includes(inward.status)) return false;
@@ -154,7 +127,7 @@ function getCardExtras(inward) {
   };
 }
 
-function ListingSearch({ searchValue, onSearchChange, onOpenFilters, activeFilterCount, onNewInward }) {
+function ListingSearch({ searchValue, onSearchChange, onNewInward }) {
   return (
     <section className="smplfy-all-samples-search bg-white">
       <div className="container-fluid px-4">
@@ -177,16 +150,6 @@ function ListingSearch({ searchValue, onSearchChange, onOpenFilters, activeFilte
               </button>
             </div>
           </div>
-          <div className="col-auto">
-            <button
-              type="button"
-              className="smplfy-btn btn btn-link text-secondary text-decoration-none border-0 bg-transparent shadow-none"
-              onClick={onOpenFilters}
-            >
-              <AppIcon name="filter" />
-              <span>All Filters{activeFilterCount ? ` (${activeFilterCount})` : ''}</span>
-            </button>
-          </div>
           <div className="col d-flex justify-content-end gap-2">
             <PrimaryButton leftIcon="plus" onClick={onNewInward}>
               New inward
@@ -195,27 +158,6 @@ function ListingSearch({ searchValue, onSearchChange, onOpenFilters, activeFilte
         </div>
       </div>
     </section>
-  );
-}
-
-function ListingQuickFilters({ activeFilter, counts, onFilterChange }) {
-  return (
-    <div className="smplfy-all-samples-quick-filters nav nav-pills p-1 bg-white border rounded d-inline-flex align-items-center flex-wrap gap-1">
-      {quickFilterOptions.map((option) => (
-        <NavSelector
-          key={option.key}
-          size="medium"
-          className="text-nowrap"
-          active={activeFilter === option.key}
-          onClick={() => onFilterChange(option.key)}
-        >
-          <span className="d-inline-flex align-items-center gap-2">
-            <span>{option.label}</span>
-            <span className="smplfy-all-samples-nav-count">{counts[option.key] ?? 0}</span>
-          </span>
-        </NavSelector>
-      ))}
-    </div>
   );
 }
 
@@ -246,17 +188,19 @@ function ActiveFilterPills({ appliedFilters, onRemoveFilter }) {
   );
 }
 
+// Always mounted: opening and closing only toggle `show`, and CSS transitions
+// do the sliding, so the motion can be interrupted halfway and reverse from
+// where it is.
 function FiltersDrawer({ open, draftFilters, onChange, onApply, onClear, onCancel }) {
-  if (!open) return null;
-
   return (
     <>
-      <div className="offcanvas-backdrop fade show" onClick={onCancel} />
+      <div className={`offcanvas-backdrop smplfy-drawer-backdrop fade${open ? ' show' : ''}`} onClick={onCancel} />
       <aside
-        className="smplfy-all-samples-offcanvas offcanvas offcanvas-end show"
+        className={`smplfy-all-samples-offcanvas offcanvas offcanvas-end${open ? ' show' : ''}`}
         tabIndex="-1"
         role="dialog"
-        aria-modal="true"
+        aria-modal={open}
+        aria-hidden={!open}
         aria-labelledby="all-inwards-filters-title"
       >
         <div className="offcanvas-header border-bottom">
@@ -301,38 +245,35 @@ export default function AllInwardsListingPage({
   sidebarBadgeCounts,
 }) {
   const [searchValue, setSearchValue] = useState('');
-  const [quickFilter, setQuickFilter] = useState('all');
   const [appliedFilters, setAppliedFilters] = useState(emptyFilters);
   const [pillFilters, setPillFilters] = useState(emptyPillFilters);
+  const [createdRange, setCreatedRange] = useState(ALL_TIME);
   const [draftFilters, setDraftFilters] = useState(emptyFilters);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const normalizedQuery = searchValue.trim().toLowerCase();
 
+  const createdBounds = useMemo(() => resolveRange(createdRange), [createdRange]);
+
   const searchedInwards = useMemo(
     () => inwards.filter(
-      (inward) => matchesSearch(inward, normalizedQuery) && matchesFilters(inward, appliedFilters, pillFilters),
+      (inward) => matchesSearch(inward, normalizedQuery) && matchesFilters(inward, appliedFilters, pillFilters, createdBounds),
     ),
-    [normalizedQuery, appliedFilters, pillFilters],
+    [normalizedQuery, appliedFilters, pillFilters, createdBounds],
   );
 
-  // Each pill reports how many rows it would show under the current search and
-  // filters, so the counts stay meaningful as the view narrows.
-  const quickFilterCounts = useMemo(
-    () => quickFilterOptions.reduce((counts, option) => {
-      counts[option.key] = searchedInwards.filter((inward) => matchesQuickFilter(inward, option.key)).length;
-      return counts;
-    }, {}),
-    [searchedInwards],
-  );
+  const visibleInwards = searchedInwards;
+  const drawerCount = Object.values(appliedFilters).filter(Boolean).length;
+  const activeFilterCount = drawerCount
+    + pillFilters.status.length + pillFilters.category.length
+    + (createdRange.preset !== 'all' ? 1 : 0);
+  const countLabel = `${visibleInwards.length} total inwards`;
 
-  const visibleInwards = useMemo(
-    () => searchedInwards.filter((inward) => matchesQuickFilter(inward, quickFilter)),
-    [searchedInwards, quickFilter],
-  );
-
-  const activeFilterCount = Object.values(appliedFilters).filter(Boolean).length;
-  const countLabel = `${visibleInwards.length} ${getQuickFilterOption(quickFilter).countLabel}`;
+  const clearAll = () => {
+    applyFilters(emptyFilters);
+    setPillFilters(emptyPillFilters);
+    setCreatedRange(ALL_TIME);
+  };
 
   const applyFilters = (nextFilters) => {
     setAppliedFilters(nextFilters);
@@ -356,41 +297,42 @@ export default function AllInwardsListingPage({
       pageHeader={
         <ListingSearch
           searchValue={searchValue}
-          activeFilterCount={activeFilterCount}
           onNewInward={onNewInward}
           onSearchChange={setSearchValue}
-          onOpenFilters={() => {
-            setDraftFilters(appliedFilters);
-            setFiltersOpen(true);
-          }}
         />
       }
     >
       <main className="smplfy-all-samples-page bg-body-tertiary flex-grow-1">
         <div className="container-fluid px-4">
           <div className="w-100 pb-4">
-            <div className="d-flex align-items-stretch flex-wrap gap-3 mb-3">
-              <ListingQuickFilters
-                activeFilter={quickFilter}
-                counts={quickFilterCounts}
-                onFilterChange={setQuickFilter}
+            <div className="d-flex align-items-center flex-wrap gap-3 mb-3">
+              <SecondaryButton
+                leftIcon="filter"
+                onClick={() => {
+                  setDraftFilters(appliedFilters);
+                  setFiltersOpen(true);
+                }}
+              >
+                {`Filters${activeFilterCount ? ` (${activeFilterCount})` : ''}`}
+              </SecondaryButton>
+              <DateFilterPill label="Created" value={createdRange} onChange={setCreatedRange} />
+              <MultiSelectDropdown
+                display="pill"
+                label="Category"
+                options={categoryOptions}
+                value={pillFilters.category}
+                onChange={(category) => setPillFilters((current) => ({ ...current, category }))}
               />
-              <div className="d-flex align-items-stretch flex-wrap gap-3" role="group" aria-label="Filters">
-                <MultiSelectDropdown
-                  display="pill"
-                  label="Status"
-                  options={statusOptions}
-                  value={pillFilters.status}
-                  onChange={(status) => setPillFilters((current) => ({ ...current, status }))}
-                />
-                <MultiSelectDropdown
-                  display="pill"
-                  label="Category"
-                  options={categoryOptions}
-                  value={pillFilters.category}
-                  onChange={(category) => setPillFilters((current) => ({ ...current, category }))}
-                />
-              </div>
+              <MultiSelectDropdown
+                display="pill"
+                label="Status"
+                options={statusOptions}
+                value={pillFilters.status}
+                onChange={(status) => setPillFilters((current) => ({ ...current, status }))}
+              />
+              <SecondaryButton className="ms-auto" disabled={!activeFilterCount} onClick={clearAll}>
+                Clear all
+              </SecondaryButton>
             </div>
 
             <ActiveFilterPills

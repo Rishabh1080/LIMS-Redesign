@@ -10,6 +10,12 @@
   font-weight: var(--smplfy-field-label-font-weight);
 }
 
+.smplfy-multiselect-actions .btn-link {
+  /* Bootstrap's .btn-link is 1rem; keep these small and quiet, as in SearchSelectFilter. */
+  font-size: var(--smplfy-field-label-font-size);
+  font-weight: var(--smplfy-field-label-font-weight);
+  line-height: 16px;
+}
 .smplfy-multiselect-actions .btn-link:disabled {
   opacity: 0.4;
 }
@@ -93,6 +99,7 @@
   position: relative;
   display: inline-flex;
   align-items: stretch;
+  height: 44px;
   border: 1px solid transparent;
   border-radius: var(--bs-border-radius);
   background-color: transparent;
@@ -101,7 +108,19 @@
   font-weight: var(--smplfy-nav-link-font-weight);
   letter-spacing: var(--smplfy-nav-link-letter-spacing);
   line-height: var(--smplfy-nav-link-line-height);
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform var(--smplfy-button-motion-press);
+}
+/* The same press feel as every button. */
+.smplfy-filter-pill:active {
+  transform: scale(var(--smplfy-button-active-scale));
+}
+@media (prefers-reduced-motion: reduce) {
+  .smplfy-filter-pill:active {
+    transform: none;
+  }
 }
 .smplfy-filter-pill-outline {
   position: absolute;
@@ -132,9 +151,12 @@
 .smplfy-filter-pill.is-active:hover {
   background-color: var(--smplfy-primitive-neutral-200);
 }
+/* Open (focused): the same gray as hover, on a white fill. */
 .smplfy-filter-pill.is-open,
 .smplfy-filter-pill.is-open:hover {
-  border-color: var(--smplfy-primitive-blue-500);
+  --pill-line: var(--smplfy-primitive-neutral-500);
+  border-color: var(--pill-line);
+  background-color: var(--smplfy-primitive-neutral-100);
 }
 .smplfy-filter-pill-trigger {
   display: inline-flex;
@@ -199,4 +221,8 @@
 .smplfy-filter-pill-clear:focus-visible {
   outline: 0;
   box-shadow: var(--smplfy-list-group-item-focus-ring);
+}
+/* While the menu is open the whole pill already has its darker outline. */
+.smplfy-filter-pill.is-open .smplfy-filter-pill-trigger:focus-visible {
+  box-shadow: none;
 }

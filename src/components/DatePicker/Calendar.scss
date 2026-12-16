@@ -1,0 +1,216 @@
+/* Month calendar: single day or range. */
+.smplfy-calendar,
+.smplfy-date-popover {
+  --calendar-cell: calc(var(--smplfy-semantic-size-control-height-medium) + 4px);
+}
+.smplfy-calendar {
+  width: calc(var(--calendar-cell) * 7);
+  font-size: var(--smplfy-nav-link-font-size);
+  line-height: var(--smplfy-nav-link-line-height);
+  user-select: none;
+}
+.smplfy-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--smplfy-button-space-2);
+}
+.smplfy-calendar-nav,
+.smplfy-calendar-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--smplfy-button-space-1);
+  height: var(--calendar-cell);
+  padding: 0;
+  border: 0;
+  border-radius: var(--bs-border-radius);
+  background: transparent;
+  color: var(--smplfy-semantic-color-text-default);
+}
+.smplfy-calendar-nav {
+  width: var(--calendar-cell);
+  color: var(--smplfy-semantic-color-text-muted);
+}
+.smplfy-calendar-title {
+  padding: 0 var(--smplfy-button-space-3);
+  font-weight: 600;
+}
+.smplfy-calendar-nav:hover,
+.smplfy-calendar-title:hover {
+  background: var(--smplfy-primitive-neutral-200);
+}
+.smplfy-calendar-nav:focus-visible,
+.smplfy-calendar-title:focus-visible,
+.smplfy-calendar-day:focus-visible,
+.smplfy-calendar-month:focus-visible {
+  outline: 0;
+  box-shadow: var(--smplfy-list-group-item-focus-ring);
+}
+.smplfy-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, var(--calendar-cell));
+}
+.smplfy-calendar-weekday {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--calendar-cell);
+  color: var(--smplfy-semantic-color-text-muted);
+  font-size: var(--smplfy-table-head-font-size);
+  font-weight: var(--smplfy-table-head-font-weight);
+}
+.smplfy-calendar-day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--calendar-cell);
+  padding: 0;
+  border: 0;
+  border-radius: var(--bs-border-radius);
+  background: transparent;
+  color: var(--smplfy-semantic-color-text-default);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.smplfy-calendar-day:hover:not(:disabled) {
+  background: var(--smplfy-primitive-neutral-200);
+}
+.smplfy-calendar-day.is-outside {
+  color: var(--smplfy-primitive-neutral-500);
+}
+.smplfy-calendar-day:disabled {
+  color: var(--smplfy-semantic-color-text-disabled);
+  cursor: not-allowed;
+}
+.smplfy-calendar-day.is-today::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--smplfy-primitive-blue-500);
+  transform: translateX(-50%);
+}
+.smplfy-calendar-day.is-selected,
+.smplfy-calendar-day.is-selected:hover {
+  background: var(--smplfy-primitive-blue-500);
+  color: var(--smplfy-primitive-neutral-100);
+  font-weight: 600;
+}
+.smplfy-calendar-day.is-selected.is-today::after {
+  background: var(--smplfy-primitive-neutral-100);
+}
+/* The band between a range's ends runs edge to edge; the ends keep a rounded
+   outer side only. */
+.smplfy-calendar-day.is-in-range,
+.smplfy-calendar-day.is-in-range:hover {
+  border-radius: 0;
+  background: var(--smplfy-primitive-blue-75);
+  color: var(--smplfy-primitive-blue-700);
+}
+.smplfy-calendar-day.is-range-start {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.smplfy-calendar-day.is-range-end {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.smplfy-calendar-months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--smplfy-button-space-2);
+}
+.smplfy-calendar-month {
+  height: calc(var(--calendar-cell) + var(--smplfy-button-space-2));
+  border: 0;
+  border-radius: var(--bs-border-radius);
+  background: transparent;
+  color: var(--smplfy-semantic-color-text-default);
+  font: inherit;
+}
+.smplfy-calendar-month:hover {
+  background: var(--smplfy-primitive-neutral-200);
+}
+.smplfy-calendar-month.is-current {
+  background: var(--smplfy-primitive-blue-75);
+  color: var(--smplfy-primitive-blue-700);
+  font-weight: 600;
+}
+
+/* The popover of a date filter: presets, and two calendars for Customised. */
+.smplfy-date-popover {
+  --calendar-cell: calc(var(--smplfy-semantic-size-control-height-medium) + 4px);
+  box-sizing: border-box;
+  min-width: 17.5rem;
+  padding: var(--smplfy-button-space-3);
+  border-radius: var(--smplfy-field-radius);
+}
+.smplfy-date-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--smplfy-button-space-1);
+}
+.smplfy-date-option {
+  display: flex;
+  align-items: center;
+  gap: var(--smplfy-button-space-3);
+  min-height: var(--smplfy-semantic-size-control-height-medium);
+  margin: 0;
+  padding: 0 var(--smplfy-button-space-2);
+  border-radius: var(--bs-border-radius);
+  font-size: var(--smplfy-nav-link-font-size);
+  cursor: pointer;
+}
+.smplfy-date-option-main {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--smplfy-button-space-3);
+  margin: 0;
+  cursor: pointer;
+}
+label.smplfy-date-option:hover {
+  background: var(--smplfy-primitive-neutral-200);
+}
+.smplfy-date-days.form-control {
+  width: 4.5rem;
+  height: var(--smplfy-semantic-size-control-height-medium);
+  padding: 0 var(--smplfy-button-space-2);
+  font-size: var(--smplfy-nav-link-font-size);
+}
+.smplfy-date-custom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--smplfy-button-space-3);
+  margin-top: var(--smplfy-button-space-2);
+  padding-top: var(--smplfy-button-space-3);
+  border-top: 1px solid var(--smplfy-primitive-neutral-300);
+}
+.smplfy-date-calendars {
+  display: flex;
+  gap: var(--smplfy-button-space-4);
+}
+.smplfy-date-calendar-label {
+  margin-bottom: var(--smplfy-button-space-1);
+  color: var(--smplfy-semantic-color-text-muted);
+  font-size: var(--smplfy-table-head-font-size);
+  font-weight: var(--smplfy-table-head-font-weight);
+}
+.smplfy-date-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--smplfy-button-space-2);
+}
+.smplfy-date-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--smplfy-semantic-color-text-muted);
+  font-size: var(--smplfy-field-label-font-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

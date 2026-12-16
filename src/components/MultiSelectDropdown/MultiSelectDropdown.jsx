@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import AppIcon from '../AppIcon';
 import Checkbox from '../Checkbox/Checkbox';
+import '../SearchSelectFilter/SearchSelectFilter.scss';
 import './MultiSelectDropdown.scss';
 
 const MAX_VISIBLE_CHIPS = 2;
@@ -30,6 +31,9 @@ export default function MultiSelectDropdown({
   const [query, setQuery] = useState('');
   const [menuStyle, setMenuStyle] = useState({});
   const [selected, setSelected] = useState(value);
+  // Keyboard-highlighted option in the pill's menu (-1 = none).
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const pillListRef = useRef(null);
   // The parent may change the selection (clear all, reset): follow it.
   const valueKey = value.join('\u0000');
   useEffect(() => { setSelected(value); }, [valueKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -51,8 +55,9 @@ export default function MultiSelectDropdown({
     const position = () => {
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const gap = 6;
-      const width = Math.max(rect.width, 240);
+      const isPillMenu = display === 'pill';
+      const gap = isPillMenu ? 4 : 6;
+      const width = Math.max(rect.width, isPillMenu ? 224 : 240);
       const maxLeft = Math.max(gap, window.innerWidth - width - gap);
       setMenuStyle({
         position: 'fixed',
@@ -85,6 +90,16 @@ export default function MultiSelectDropdown({
     };
   }, [open]);
 
+  // The pill's menu is the SearchSelectFilter menu (same markup and styles):
+  // no search box, Select all / Clear all on top, a checkbox list, and arrow
+  // keys + Enter on the trigger.
+  useEffect(() => {
+    setActiveIndex(open && options.length ? 0 : -1);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    pillListRef.current?.querySelectorAll('.smplfy-search-select-option')[activeIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [open, activeIndex]);
   const commit = (next) => {
     setSelected(next);
     onChange?.(next);
@@ -99,6 +114,50 @@ export default function MultiSelectDropdown({
 
   const showChips = display === 'chips' && selected.length > 0;
   const isPill = display === 'pill';
+  const onPillKeyDown = (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) { setOpen(true); return; }
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setActiveIndex((index) => (options.length ? (index + step + options.length) % options.length : -1));
+    } else if (event.key === 'Enter' && open && activeIndex >= 0 && options[activeIndex]) {
+      event.preventDefault();
+      toggle(options[activeIndex]);
+    }
+  };
+  const pillMenu = open ? createPortal(
+    <div
+      ref={menuRef}
+      className="smplfy-search-select-menu smplfy-card card position-fixed shadow"
+      style={menuStyle}
+      role="listbox"
+      aria-multiselectable="true"
+    >
+      <div className="smplfy-search-select-actions">
+        <button type="button" className="btn btn-link p-0 text-decoration-none" onClick={() => commit([...options])} disabled={options.every((option) => selected.includes(option))}>
+          Select all
+        </button>
+        <button type="button" className="btn btn-link p-0 text-decoration-none text-secondary" onClick={clearAll} disabled={!selected.length}>
+          Clear all
+        </button>
+      </div>
+      <div className="smplfy-search-select-list" ref={pillListRef}>
+        {options.length ? options.map((option, index) => (
+          <label
+            key={option}
+            className={`smplfy-search-select-option${index === activeIndex ? ' is-active' : ''}`}
+            onMouseEnter={() => setActiveIndex(index)}
+          >
+            <Checkbox checked={selected.includes(option)} aria-label={option} onChange={() => toggle(option)} />
+            <span className="flex-grow-1">{option}</span>
+          </label>
+        )) : (
+          <div className="smplfy-search-select-empty" role="status">No matches</div>
+        )}
+      </div>
+    </div>,
+    document.body,
+  ) : null;
   const menu = open ? createPortal(
     <div
       ref={menuRef}
@@ -167,6 +226,7 @@ export default function MultiSelectDropdown({
           aria-label={ariaLabel ?? pillLabel}
           title={selected.length > 1 ? selected.join(', ') : undefined}
           onClick={() => setOpen((current) => !current)}
+          onKeyDown={onPillKeyDown}
         >
           <span className="smplfy-filter-pill-label">{selected.length ? `${pillLabel}:` : pillLabel}</span>
           {selected.length ? (
@@ -186,7 +246,7 @@ export default function MultiSelectDropdown({
             <AppIcon name="close" size={14} stroke={2} />
           </button>
         ) : null}
-        {menu}
+        {pillMenu}
       </div>
     );
   }
